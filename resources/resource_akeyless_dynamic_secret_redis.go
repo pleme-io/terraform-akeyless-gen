@@ -38,6 +38,8 @@ type DynamicSecretRedisModel struct {
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	Host types.String `tfsdk:"host"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
@@ -46,7 +48,7 @@ type DynamicSecretRedisModel struct {
 	PasswordLength types.String `tfsdk:"password_length"`
 	Port types.String `tfsdk:"port"`
 	ProducerEncryptionKeyName types.String `tfsdk:"producer_encryption_key_name"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Ssl types.Bool `tfsdk:"ssl"`
 	SslCertificate types.String `tfsdk:"ssl_certificate"`
 	Tags types.Set `tfsdk:"tags"`
@@ -85,6 +87,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the object",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"host": schema.StringAttribute{
@@ -127,8 +138,8 @@ cannot embed it (different package, different struct layout).",
 				Description: "Dynamic producer encryption key",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"ssl": schema.BoolAttribute{
@@ -230,6 +241,18 @@ func (r *DynamicSecretRedisResource) Create(ctx context.Context, req resource.Cr
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set host
 	if !plan.Host.IsNull() && !plan.Host.IsUnknown() {
 		v := plan.Host.ValueString()
@@ -277,7 +300,7 @@ func (r *DynamicSecretRedisResource) Create(ctx context.Context, req resource.Cr
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -427,6 +450,14 @@ func (r *DynamicSecretRedisResource) Update(ctx context.Context, req resource.Up
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.Host.IsNull() && !plan.Host.IsUnknown() {
 		v := plan.Host.ValueString()
 		body.SetHost(&v)
@@ -457,7 +488,7 @@ func (r *DynamicSecretRedisResource) Update(ctx context.Context, req resource.Up
 		body.SetProducerEncryptionKeyName(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Ssl.IsNull() && !plan.Ssl.IsUnknown() {

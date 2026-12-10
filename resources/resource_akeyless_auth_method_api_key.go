@@ -45,6 +45,7 @@ type AuthMethodApiKeyModel struct {
 	GwBoundIps types.Set `tfsdk:"gw_bound_ips"`
 	JwtTtl types.Int64 `tfsdk:"jwt_ttl"`
 	Name types.String `tfsdk:"name"`
+	Owner types.String `tfsdk:"owner"`
 	ProductType types.Set `tfsdk:"product_type"`
 }
 
@@ -106,6 +107,11 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"owner": schema.StringAttribute{
+				Description: "Auth Method owner (free text, up to 255 characters). On update, omit to keep the current owner
+and pass an empty value to clear it",
+				Optional: true,
 			},
 			"product_type": schema.SetAttribute{
 				Description: "Choose the relevant product type for the auth method [sm, sra, pm, dp, ca, ara]",
@@ -202,6 +208,12 @@ func (r *AuthMethodApiKeyResource) Create(ctx context.Context, req resource.Crea
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+
+	// Set owner
+	if !plan.Owner.IsNull() && !plan.Owner.IsUnknown() {
+		v := plan.Owner.ValueString()
+		body.SetOwner(&v)
 	}
 
 	// Set product_type
@@ -319,6 +331,10 @@ func (r *AuthMethodApiKeyResource) Update(ctx context.Context, req resource.Upda
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+	if !plan.Owner.IsNull() && !plan.Owner.IsUnknown() {
+		v := plan.Owner.ValueString()
+		body.SetOwner(&v)
 	}
 	if !plan.ProductType.IsNull() && !plan.ProductType.IsUnknown() {
 		body.SetProductType(expandStringSet(ctx, plan.ProductType))

@@ -35,10 +35,12 @@ func NewGatewayProducerCustomResource() resource.Resource {
 
 type GatewayProducerCustomModel struct {
 	AdminRotationIntervalDays types.Int64 `tfsdk:"admin_rotation_interval_days"`
-	AraEnabled types.Bool `tfsdk:"ara_enabled"`
+	AraEnabled types.String `tfsdk:"ara_enabled"`
 	CreateSyncUrl types.String `tfsdk:"create_sync_url"`
 	DeleteProtection types.String `tfsdk:"delete_protection"`
 	EnableAdminRotation types.Bool `tfsdk:"enable_admin_rotation"`
+	EnableAgenticRuntimeAuthority types.String `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.String `tfsdk:"enable_ai_quorum"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
 	Name types.String `tfsdk:"name"`
@@ -64,7 +66,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Define rotation interval in days",
 				Optional: true,
 			},
-			"ara_enabled": schema.BoolAttribute{
+			"ara_enabled": schema.StringAttribute{
 				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
 Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Optional: true,
@@ -80,6 +82,15 @@ https://webhook.example.com/sync/create",
 			},
 			"enable_admin_rotation": schema.BoolAttribute{
 				Description: "Should admin credentials be rotated",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.StringAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.StringAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
@@ -125,7 +136,7 @@ https://webhook.example.com/sync/rotate",
 				Optional: true,
 			},
 			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -180,7 +191,7 @@ func (r *GatewayProducerCustomResource) Create(ctx context.Context, req resource
 
 	// Set ara_enabled
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
 	}
 
@@ -200,6 +211,18 @@ func (r *GatewayProducerCustomResource) Create(ctx context.Context, req resource
 	if !plan.EnableAdminRotation.IsNull() && !plan.EnableAdminRotation.IsUnknown() {
 		v := plan.EnableAdminRotation.ValueBool()
 		body.SetEnableAdminRotation(&v)
+	}
+
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set input_rule
@@ -345,7 +368,7 @@ func (r *GatewayProducerCustomResource) Update(ctx context.Context, req resource
 		body.SetAdminRotationIntervalDays(&v)
 	}
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
 	}
 	if !plan.CreateSyncUrl.IsNull() && !plan.CreateSyncUrl.IsUnknown() {
@@ -359,6 +382,14 @@ func (r *GatewayProducerCustomResource) Update(ctx context.Context, req resource
 	if !plan.EnableAdminRotation.IsNull() && !plan.EnableAdminRotation.IsUnknown() {
 		v := plan.EnableAdminRotation.ValueBool()
 		body.SetEnableAdminRotation(&v)
+	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))

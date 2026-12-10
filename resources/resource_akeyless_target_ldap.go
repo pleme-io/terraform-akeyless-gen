@@ -40,8 +40,11 @@ type TargetLdapModel struct {
 	Key types.String `tfsdk:"key"`
 	LdapCaCert types.String `tfsdk:"ldap_ca_cert"`
 	LdapUrl types.String `tfsdk:"ldap_url"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	ServerType types.String `tfsdk:"server_type"`
 	TokenExpiration types.String `tfsdk:"token_expiration"`
 }
@@ -82,6 +85,14 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "LDAP server URL (e.g., ldap://host:389)",
 				Required: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Set the maximum number of versions, limited by the account settings defaults.",
 				Optional: true,
@@ -92,6 +103,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
+				Optional: true,
 			},
 			"server_type": schema.StringAttribute{
 				Description: "Set Ldap server type, Options:[OpenLDAP, ActiveDirectory]. Default is OpenLDAP",
@@ -174,6 +189,18 @@ func (r *TargetLdapResource) Create(ctx context.Context, req resource.CreateRequ
 		body.SetLdapUrl(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -184,6 +211,12 @@ func (r *TargetLdapResource) Create(ctx context.Context, req resource.CreateRequ
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set server_type
@@ -296,6 +329,14 @@ func (r *TargetLdapResource) Update(ctx context.Context, req resource.UpdateRequ
 		v := plan.LdapUrl.ValueString()
 		body.SetLdapUrl(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -303,6 +344,10 @@ func (r *TargetLdapResource) Update(ctx context.Context, req resource.UpdateRequ
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.ServerType.IsNull() && !plan.ServerType.IsUnknown() {
 		v := plan.ServerType.ValueString()

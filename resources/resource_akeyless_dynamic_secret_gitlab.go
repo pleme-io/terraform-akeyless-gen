@@ -36,6 +36,8 @@ type DynamicSecretGitlabModel struct {
 	AraEnabled types.Bool `tfsdk:"ara_enabled"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	GitlabAccessToken types.String `tfsdk:"gitlab_access_token"`
 	GitlabAccessType types.String `tfsdk:"gitlab_access_type"`
 	GitlabCertificate types.String `tfsdk:"gitlab_certificate"`
@@ -48,7 +50,7 @@ type DynamicSecretGitlabModel struct {
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
 	Name types.String `tfsdk:"name"`
 	OutputRule types.Set `tfsdk:"output_rule"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	Ttl types.String `tfsdk:"ttl"`
@@ -72,6 +74,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the object",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"gitlab_access_token": schema.StringAttribute{
@@ -132,8 +143,8 @@ cannot embed it (different package, different struct layout).",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -196,6 +207,18 @@ func (r *DynamicSecretGitlabResource) Create(ctx context.Context, req resource.C
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
+	}
+
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set gitlab_access_token
@@ -269,7 +292,7 @@ func (r *DynamicSecretGitlabResource) Create(ctx context.Context, req resource.C
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -372,6 +395,14 @@ func (r *DynamicSecretGitlabResource) Update(ctx context.Context, req resource.U
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.GitlabAccessToken.IsNull() && !plan.GitlabAccessToken.IsUnknown() {
 		v := plan.GitlabAccessToken.ValueString()
 		body.SetGitlabAccessToken(&v)
@@ -418,7 +449,7 @@ func (r *DynamicSecretGitlabResource) Update(ctx context.Context, req resource.U
 		body.SetOutputRule(expandStringSet(ctx, plan.OutputRule))
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {

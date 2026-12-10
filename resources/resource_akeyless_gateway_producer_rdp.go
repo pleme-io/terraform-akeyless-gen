@@ -36,9 +36,12 @@ func NewGatewayProducerRdpResource() resource.Resource {
 type GatewayProducerRdpModel struct {
 	ProviderType types.String `tfsdk:"ProviderType"`
 	AllowUserExtendSession types.Int64 `tfsdk:"allow_user_extend_session"`
-	AraEnabled types.Bool `tfsdk:"ara_enabled"`
+	AraEnabled types.String `tfsdk:"ara_enabled"`
+	BlockParentTargetAccess types.String `tfsdk:"block_parent_target_access"`
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.String `tfsdk:"delete_protection"`
+	EnableAgenticRuntimeAuthority types.String `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.String `tfsdk:"enable_ai_quorum"`
 	FixedUserClaimKeyname types.String `tfsdk:"fixed_user_claim_keyname"`
 	FixedUserOnly types.String `tfsdk:"fixed_user_only"`
 	HostProvider types.String `tfsdk:"host_provider"`
@@ -82,9 +85,13 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "AllowUserExtendSession",
 				Optional: true,
 			},
-			"ara_enabled": schema.BoolAttribute{
+			"ara_enabled": schema.StringAttribute{
 				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
 Mirrors commands.AgenticRulesParams.AraEnabled.",
+				Optional: true,
+			},
+			"block_parent_target_access": schema.StringAttribute{
+				Description: "Block access to the parent target when using a linked target [true/false]. Empty keeps the existing value on update",
 				Optional: true,
 			},
 			"custom_username_template": schema.StringAttribute{
@@ -93,6 +100,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"delete_protection": schema.StringAttribute{
 				Description: "Protection from accidental deletion of this object [true/false]",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.StringAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.StringAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"fixed_user_claim_keyname": schema.StringAttribute{
@@ -168,7 +184,7 @@ cannot embed it (different package, different struct layout).",
 				Optional: true,
 			},
 			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -254,8 +270,14 @@ func (r *GatewayProducerRdpResource) Create(ctx context.Context, req resource.Cr
 
 	// Set ara_enabled
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
+	}
+
+	// Set block_parent_target_access
+	if !plan.BlockParentTargetAccess.IsNull() && !plan.BlockParentTargetAccess.IsUnknown() {
+		v := plan.BlockParentTargetAccess.ValueString()
+		body.SetBlockParentTargetAccess(&v)
 	}
 
 	// Set custom_username_template
@@ -268,6 +290,18 @@ func (r *GatewayProducerRdpResource) Create(ctx context.Context, req resource.Cr
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueString()
 		body.SetDeleteProtection(&v)
+	}
+
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set fixed_user_claim_keyname
@@ -503,8 +537,12 @@ func (r *GatewayProducerRdpResource) Update(ctx context.Context, req resource.Up
 		body.SetAllowUserExtendSession(&v)
 	}
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
+	}
+	if !plan.BlockParentTargetAccess.IsNull() && !plan.BlockParentTargetAccess.IsUnknown() {
+		v := plan.BlockParentTargetAccess.ValueString()
+		body.SetBlockParentTargetAccess(&v)
 	}
 	if !plan.CustomUsernameTemplate.IsNull() && !plan.CustomUsernameTemplate.IsUnknown() {
 		v := plan.CustomUsernameTemplate.ValueString()
@@ -513,6 +551,14 @@ func (r *GatewayProducerRdpResource) Update(ctx context.Context, req resource.Up
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueString()
 		body.SetDeleteProtection(&v)
+	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 	if !plan.FixedUserClaimKeyname.IsNull() && !plan.FixedUserClaimKeyname.IsUnknown() {
 		v := plan.FixedUserClaimKeyname.ValueString()

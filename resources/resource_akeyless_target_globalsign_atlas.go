@@ -38,10 +38,13 @@ type TargetGlobalsignAtlasModel struct {
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Key types.String `tfsdk:"key"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	MtlsCertDataBase64 types.String `tfsdk:"mtls_cert_data_base64"`
 	MtlsKeyDataBase64 types.String `tfsdk:"mtls_key_data_base64"`
 	Name types.String `tfsdk:"name"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	Timeout types.String `tfsdk:"timeout"`
 }
 
@@ -74,6 +77,14 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "The name of a key that used to encrypt the target secret value (if empty, the account default protectionKey key will be used)",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Set the maximum number of versions, limited by the account settings defaults.",
 				Optional: true,
@@ -92,6 +103,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
+				Optional: true,
 			},
 			"timeout": schema.StringAttribute{
 				Description: "Timeout waiting for certificate validation in Duration format (1h - 1 Hour, 20m - 20 Minutes, 33m3s - 33 Minutes and 3 Seconds), maximum 1h.",
@@ -158,6 +173,18 @@ func (r *TargetGlobalsignAtlasResource) Create(ctx context.Context, req resource
 		body.SetKey(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -180,6 +207,12 @@ func (r *TargetGlobalsignAtlasResource) Create(ctx context.Context, req resource
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set timeout
@@ -278,6 +311,14 @@ func (r *TargetGlobalsignAtlasResource) Update(ctx context.Context, req resource
 		v := plan.Key.ValueString()
 		body.SetKey(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -293,6 +334,10 @@ func (r *TargetGlobalsignAtlasResource) Update(ctx context.Context, req resource
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.Timeout.IsNull() && !plan.Timeout.IsUnknown() {
 		v := plan.Timeout.ValueString()

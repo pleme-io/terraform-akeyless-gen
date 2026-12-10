@@ -36,11 +36,14 @@ type TargetRabbitmqModel struct {
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Key types.String `tfsdk:"key"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	RabbitmqServerPassword types.String `tfsdk:"rabbitmq_server_password"`
 	RabbitmqServerUri types.String `tfsdk:"rabbitmq_server_uri"`
 	RabbitmqServerUser types.String `tfsdk:"rabbitmq_server_user"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 }
 
 func (r *TargetRabbitmqResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -60,6 +63,14 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			},
 			"key": schema.StringAttribute{
 				Description: "The name of a key that used to encrypt the target secret value (if empty, the account default protectionKey key will be used)",
+				Optional: true,
+			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
 				Optional: true,
 			},
 			"max_versions": schema.StringAttribute{
@@ -84,6 +95,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			},
 			"rabbitmq_server_user": schema.StringAttribute{
 				Description: "RabbitMQ admin username",
+				Optional: true,
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
 				Optional: true,
 			},
 		},
@@ -135,6 +150,18 @@ func (r *TargetRabbitmqResource) Create(ctx context.Context, req resource.Create
 		body.SetKey(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -163,6 +190,12 @@ func (r *TargetRabbitmqResource) Create(ctx context.Context, req resource.Create
 	if !plan.RabbitmqServerUser.IsNull() && !plan.RabbitmqServerUser.IsUnknown() {
 		v := plan.RabbitmqServerUser.ValueString()
 		body.SetRabbitmqServerUser(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	tflog.Debug(ctx, "Creating TargetRabbitmq")
@@ -247,6 +280,14 @@ func (r *TargetRabbitmqResource) Update(ctx context.Context, req resource.Update
 		v := plan.Key.ValueString()
 		body.SetKey(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -266,6 +307,10 @@ func (r *TargetRabbitmqResource) Update(ctx context.Context, req resource.Update
 	if !plan.RabbitmqServerUser.IsNull() && !plan.RabbitmqServerUser.IsUnknown() {
 		v := plan.RabbitmqServerUser.ValueString()
 		body.SetRabbitmqServerUser(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	tflog.Debug(ctx, "Updating TargetRabbitmq")

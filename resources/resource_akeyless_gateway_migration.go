@@ -97,6 +97,7 @@ type GatewayMigrationModel struct {
 	PasswordLength types.String `tfsdk:"password_length"`
 	PortRanges types.String `tfsdk:"port_ranges"`
 	ProtectionKey types.String `tfsdk:"protection_key"`
+	ScheduleSync types.String `tfsdk:"schedule_sync"`
 	SiAutoRotate types.String `tfsdk:"si_auto_rotate"`
 	SiRotationHour types.Int64 `tfsdk:"si_rotation_hour"`
 	SiRotationInterval types.Int64 `tfsdk:"si_rotation_interval"`
@@ -387,6 +388,10 @@ Examples: \"80,443\" or \"80,443,8080-8090\" or \"443\"",
 			},
 			"protection_key": schema.StringAttribute{
 				Description: "The name of the key that protects the classic key value (if empty, the account default key will be used)",
+				Optional: true,
+			},
+			"schedule_sync": schema.StringAttribute{
+				Description: "Runs the migration automatically on the specified schedule in UTC. Accepts standard cron syntax. Limited to at most once every 24 hours.",
 				Optional: true,
 			},
 			"si_auto_rotate": schema.StringAttribute{
@@ -847,6 +852,12 @@ func (r *GatewayMigrationResource) Create(ctx context.Context, req resource.Crea
 		body.SetProtectionKey(&v)
 	}
 
+	// Set schedule_sync
+	if !plan.ScheduleSync.IsNull() && !plan.ScheduleSync.IsUnknown() {
+		v := plan.ScheduleSync.ValueString()
+		body.SetScheduleSync(&v)
+	}
+
 	// Set si_auto_rotate
 	if !plan.SiAutoRotate.IsNull() && !plan.SiAutoRotate.IsUnknown() {
 		v := plan.SiAutoRotate.ValueString()
@@ -1045,6 +1056,7 @@ func (r *GatewayMigrationResource) readResource(ctx context.Context, id string) 
 	// TODO: state.PasswordLength = ... // no read_mapping defined
 	// TODO: state.PortRanges = ... // no read_mapping defined
 	// TODO: state.ProtectionKey = ... // no read_mapping defined
+	// TODO: state.ScheduleSync = ... // no read_mapping defined
 	// TODO: state.SiAutoRotate = ... // no read_mapping defined
 	// TODO: state.SiRotationHour = ... // no read_mapping defined
 	// TODO: state.SiRotationInterval = ... // no read_mapping defined
@@ -1317,6 +1329,10 @@ func (r *GatewayMigrationResource) Update(ctx context.Context, req resource.Upda
 	if !plan.ProtectionKey.IsNull() && !plan.ProtectionKey.IsUnknown() {
 		v := plan.ProtectionKey.ValueString()
 		body.SetProtectionKey(&v)
+	}
+	if !plan.ScheduleSync.IsNull() && !plan.ScheduleSync.IsUnknown() {
+		v := plan.ScheduleSync.ValueString()
+		body.SetScheduleSync(&v)
 	}
 	if !plan.SiAutoRotate.IsNull() && !plan.SiAutoRotate.IsUnknown() {
 		v := plan.SiAutoRotate.ValueString()

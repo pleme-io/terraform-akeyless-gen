@@ -40,6 +40,8 @@ type DynamicSecretMysqlModel struct {
 	DbServerName types.String `tfsdk:"db_server_name"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
 	MysqlDbname types.String `tfsdk:"mysql_dbname"`
@@ -54,7 +56,7 @@ type DynamicSecretMysqlModel struct {
 	PasswordLength types.String `tfsdk:"password_length"`
 	ProducerEncryptionKeyName types.String `tfsdk:"producer_encryption_key_name"`
 	SecureAccessDelay types.Int64 `tfsdk:"secure_access_delay"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Ssl types.Bool `tfsdk:"ssl"`
 	SslCertificate types.String `tfsdk:"ssl_certificate"`
 	Tags types.Set `tfsdk:"tags"`
@@ -97,6 +99,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the object",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
@@ -164,8 +175,8 @@ cannot embed it (different package, different struct layout).",
 				Description: "The delay duration, in seconds, to wait after generating just-in-time credentials. Accepted range: 0-120 seconds",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"ssl": schema.BoolAttribute{
@@ -273,6 +284,18 @@ func (r *DynamicSecretMysqlResource) Create(ctx context.Context, req resource.Cr
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set input_rule
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))
@@ -356,7 +379,7 @@ func (r *DynamicSecretMysqlResource) Create(ctx context.Context, req resource.Cr
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -510,6 +533,14 @@ func (r *DynamicSecretMysqlResource) Update(ctx context.Context, req resource.Up
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))
 	}
@@ -564,7 +595,7 @@ func (r *DynamicSecretMysqlResource) Update(ctx context.Context, req resource.Up
 		body.SetSecureAccessDelay(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Ssl.IsNull() && !plan.Ssl.IsUnknown() {

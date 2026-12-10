@@ -31,6 +31,7 @@ func NewUscResource() resource.Resource {
 }
 
 type UscModel struct {
+	AwsAccountId types.String `tfsdk:"aws_account_id"`
 	BinaryValue types.Bool `tfsdk:"binary_value"`
 	Description types.String `tfsdk:"description"`
 	GcpProjectId types.String `tfsdk:"gcp_project_id"`
@@ -55,6 +56,10 @@ func (r *UscResource) Metadata(ctx context.Context, req resource.MetadataRequest
 func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
+			"aws_account_id": schema.StringAttribute{
+				Description: "The AWS account ID to create the secret in. Required when the connector spans multiple account IDs.",
+				Optional: true,
+			},
 			"binary_value": schema.BoolAttribute{
 				Description: "Use this option if the universal secrets value is a base64 encoded binary",
 				Optional: true,
@@ -80,8 +85,8 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Optional: true,
 			},
 			"region": schema.StringAttribute{
-				Description: "Optional, create secret in a specific region (GCP only).
-If empty, a global secret will be created (provider default).",
+				Description: "AWS Organization scope region or GCP regional secret location.
+GCP creates a global secret when empty.",
 				Optional: true,
 			},
 			"remote_secret_activation_date": schema.StringAttribute{
@@ -147,6 +152,12 @@ func (r *UscResource) Create(ctx context.Context, req resource.CreateRequest, re
 	}
 
 	body := akeyless_api.NewCreateBody("/usc-create")
+
+	// Set aws_account_id
+	if !plan.AwsAccountId.IsNull() && !plan.AwsAccountId.IsUnknown() {
+		v := plan.AwsAccountId.ValueString()
+		body.SetAwsAccountId(&v)
+	}
 
 	// Set binary_value
 	if !plan.BinaryValue.IsNull() && !plan.BinaryValue.IsUnknown() {
@@ -288,6 +299,7 @@ func (r *UscResource) readResource(ctx context.Context, id string) (UscModel, di
 	}
 
 	state.Name = types.StringValue(id)
+	// TODO: state.AwsAccountId = ... // no read_mapping defined
 	// TODO: state.BinaryValue = ... // no read_mapping defined
 	// TODO: state.Description = ... // no read_mapping defined
 	// TODO: state.GcpProjectId = ... // no read_mapping defined
@@ -317,6 +329,10 @@ func (r *UscResource) Update(ctx context.Context, req resource.UpdateRequest, re
 	}
 
 	body := akeyless_api.NewUpdateBody("/usc-update")
+	if !plan.AwsAccountId.IsNull() && !plan.AwsAccountId.IsUnknown() {
+		v := plan.AwsAccountId.ValueString()
+		body.SetAwsAccountId(&v)
+	}
 	if !plan.BinaryValue.IsNull() && !plan.BinaryValue.IsUnknown() {
 		v := plan.BinaryValue.ValueBool()
 		body.SetBinaryValue(&v)

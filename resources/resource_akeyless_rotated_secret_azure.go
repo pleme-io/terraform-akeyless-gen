@@ -42,6 +42,8 @@ type RotatedSecretAzureModel struct {
 	AutoRotate types.String `tfsdk:"auto_rotate"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	ExplicitlySetSa types.String `tfsdk:"explicitly_set_sa"`
 	GraceRotation types.String `tfsdk:"grace_rotation"`
 	GraceRotationHour types.Int64 `tfsdk:"grace_rotation_hour"`
@@ -50,6 +52,8 @@ type RotatedSecretAzureModel struct {
 	InputRule types.Set `tfsdk:"input_rule"`
 	Key types.String `tfsdk:"key"`
 	LockDuringSraSession types.String `tfsdk:"lock_during_sra_session"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	OutputRule types.Set `tfsdk:"output_rule"`
@@ -57,11 +61,12 @@ type RotatedSecretAzureModel struct {
 	ResourceGroupName types.String `tfsdk:"resource_group_name"`
 	ResourceName types.String `tfsdk:"resource_name"`
 	RotateAfterDisconnect types.String `tfsdk:"rotate_after_disconnect"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	RotationEventIn types.Set `tfsdk:"rotation_event_in"`
 	RotationHour types.Int64 `tfsdk:"rotation_hour"`
 	RotationInterval types.String `tfsdk:"rotation_interval"`
 	RotatorType types.String `tfsdk:"rotator_type"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	StorageAccountKeyName types.String `tfsdk:"storage_account_key_name"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -88,7 +93,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Sensitive: true,
 			},
 			"application_id": schema.StringAttribute{
-				Description: "Id of the azure app that hold the serect to be rotated (relevant only for rotator-type=api-key & authentication-credentials=use-target-creds)",
+				Description: "Id of the azure app that hold the serect to be rotated (relevant only for rotator-type=api-key)",
 				Optional: true,
 			},
 			"ara_enabled": schema.BoolAttribute{
@@ -115,6 +120,16 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the object",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
+field; --ara-enabled shipped first and stays as an undocumented alias
+so existing scripts and the Terraform provider keep working.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"explicitly_set_sa": schema.StringAttribute{
@@ -150,6 +165,14 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Lock this secret for read/update while an SRA session is active",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Maximum number of versions",
 				Optional: true,
@@ -182,6 +205,10 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Rotate after SRA session ends [true/false]",
 				Optional: true,
 			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
+				Optional: true,
+			},
 			"rotation_event_in": schema.SetAttribute{
 				Description: "How many days before the rotation of the item would you like to be notified",
 				Optional: true,
@@ -199,8 +226,8 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "The rotator type: target or api-key",
 				Required: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"storage_account_key_name": schema.StringAttribute{
@@ -311,6 +338,18 @@ func (r *RotatedSecretAzureResource) Create(ctx context.Context, req resource.Cr
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set explicitly_set_sa
 	if !plan.ExplicitlySetSa.IsNull() && !plan.ExplicitlySetSa.IsUnknown() {
 		v := plan.ExplicitlySetSa.ValueString()
@@ -358,6 +397,18 @@ func (r *RotatedSecretAzureResource) Create(ctx context.Context, req resource.Cr
 		body.SetLockDuringSraSession(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -399,6 +450,12 @@ func (r *RotatedSecretAzureResource) Create(ctx context.Context, req resource.Cr
 		body.SetRotateAfterDisconnect(&v)
 	}
 
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
+	}
+
 	// Set rotation_event_in
 	if !plan.RotationEventIn.IsNull() && !plan.RotationEventIn.IsUnknown() {
 		body.SetRotationEventIn(expandStringSet(ctx, plan.RotationEventIn))
@@ -424,7 +481,7 @@ func (r *RotatedSecretAzureResource) Create(ctx context.Context, req resource.Cr
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -582,6 +639,14 @@ func (r *RotatedSecretAzureResource) Update(ctx context.Context, req resource.Up
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.ExplicitlySetSa.IsNull() && !plan.ExplicitlySetSa.IsUnknown() {
 		v := plan.ExplicitlySetSa.ValueString()
 		body.SetExplicitlySetSa(&v)
@@ -613,6 +678,14 @@ func (r *RotatedSecretAzureResource) Update(ctx context.Context, req resource.Up
 		v := plan.LockDuringSraSession.ValueString()
 		body.SetLockDuringSraSession(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -640,6 +713,10 @@ func (r *RotatedSecretAzureResource) Update(ctx context.Context, req resource.Up
 		v := plan.RotateAfterDisconnect.ValueString()
 		body.SetRotateAfterDisconnect(&v)
 	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
+	}
 	if !plan.RotationEventIn.IsNull() && !plan.RotationEventIn.IsUnknown() {
 		body.SetRotationEventIn(expandStringSet(ctx, plan.RotationEventIn))
 	}
@@ -656,7 +733,7 @@ func (r *RotatedSecretAzureResource) Update(ctx context.Context, req resource.Up
 		body.SetRotatorType(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.StorageAccountKeyName.IsNull() && !plan.StorageAccountKeyName.IsUnknown() {

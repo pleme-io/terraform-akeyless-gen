@@ -39,8 +39,11 @@ type TargetArtifactoryModel struct {
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Key types.String `tfsdk:"key"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 }
 
 func (r *TargetArtifactoryResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -76,6 +79,14 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 account default protectionKey key will be used)",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Set the maximum number of versions, limited by the account settings defaults.",
 				Optional: true,
@@ -86,6 +97,10 @@ account default protectionKey key will be used)",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
+				Optional: true,
 			},
 		},
 	}
@@ -154,6 +169,18 @@ func (r *TargetArtifactoryResource) Create(ctx context.Context, req resource.Cre
 		body.SetKey(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -164,6 +191,12 @@ func (r *TargetArtifactoryResource) Create(ctx context.Context, req resource.Cre
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	tflog.Debug(ctx, "Creating TargetArtifactory")
@@ -260,6 +293,14 @@ func (r *TargetArtifactoryResource) Update(ctx context.Context, req resource.Upd
 		v := plan.Key.ValueString()
 		body.SetKey(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -267,6 +308,10 @@ func (r *TargetArtifactoryResource) Update(ctx context.Context, req resource.Upd
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	tflog.Debug(ctx, "Updating TargetArtifactory")

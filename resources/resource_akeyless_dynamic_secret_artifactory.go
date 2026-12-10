@@ -42,12 +42,14 @@ type DynamicSecretArtifactoryModel struct {
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
 	Name types.String `tfsdk:"name"`
 	OutputRule types.Set `tfsdk:"output_rule"`
 	ProducerEncryptionKeyName types.String `tfsdk:"producer_encryption_key_name"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	UserTtl types.String `tfsdk:"user_ttl"`
@@ -98,6 +100,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Description: "Description of the object",
 				Optional: true,
 			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
+				Optional: true,
+			},
 			"input_rule": schema.SetAttribute{
 				Description: "Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)
 Mirrors commands.AgenticRulesParams — kept separate because ResourceDS
@@ -126,8 +137,8 @@ cannot embed it (different package, different struct layout).",
 				Description: "Dynamic producer encryption key",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -228,6 +239,18 @@ func (r *DynamicSecretArtifactoryResource) Create(ctx context.Context, req resou
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set input_rule
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))
@@ -257,7 +280,7 @@ func (r *DynamicSecretArtifactoryResource) Create(ctx context.Context, req resou
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -387,6 +410,14 @@ func (r *DynamicSecretArtifactoryResource) Update(ctx context.Context, req resou
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))
 	}
@@ -405,7 +436,7 @@ func (r *DynamicSecretArtifactoryResource) Update(ctx context.Context, req resou
 		body.SetProducerEncryptionKeyName(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {

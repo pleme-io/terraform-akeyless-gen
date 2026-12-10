@@ -57,6 +57,7 @@ type PkiCertIssuerModel struct {
 	DestinationPath types.String `tfsdk:"destination_path"`
 	DisableWildcards types.Bool `tfsdk:"disable_wildcards"`
 	EnableAcme types.Bool `tfsdk:"enable_acme"`
+	EnableScep types.Bool `tfsdk:"enable_scep"`
 	ExpirationEventIn types.Set `tfsdk:"expiration_event_in"`
 	GwClusterUrl types.String `tfsdk:"gw_cluster_url"`
 	IsCa types.Bool `tfsdk:"is_ca"`
@@ -72,9 +73,12 @@ type PkiCertIssuerModel struct {
 	PostalCode types.String `tfsdk:"postal_code"`
 	ProtectCertificates types.Bool `tfsdk:"protect_certificates"`
 	Province types.String `tfsdk:"province"`
+	ScepChallengeType types.String `tfsdk:"scep_challenge_type"`
+	ScepPassword types.String `tfsdk:"scep_password"`
 	ScheduledRenew types.Int64 `tfsdk:"scheduled_renew"`
 	ServerFlag types.Bool `tfsdk:"server_flag"`
 	SignerKeyName types.String `tfsdk:"signer_key_name"`
+	SplitCertificateChain types.Bool `tfsdk:"split_certificate_chain"`
 	StreetAddress types.String `tfsdk:"street_address"`
 	Tag types.Set `tfsdk:"tag"`
 	Ttl types.String `tfsdk:"ttl"`
@@ -179,6 +183,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Enable ACME protocol",
 				Optional: true,
 			},
+			"enable_scep": schema.BoolAttribute{
+				Description: "If set, the cert issuer will support the scep protocol",
+				Optional: true,
+			},
 			"expiration_event_in": schema.SetAttribute{
 				Description: "How many days before the expiration of the certificate would you like to be notified.",
 				Optional: true,
@@ -243,6 +251,14 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Province for issued certificate",
 				Optional: true,
 			},
+			"scep_challenge_type": schema.StringAttribute{
+				Description: "SCEP challenge type. Only static is supported in this stage",
+				Optional: true,
+			},
+			"scep_password": schema.StringAttribute{
+				Description: "SCEP static challenge password. Request-only; never returned by Describe",
+				Optional: true,
+			},
 			"scheduled_renew": schema.Int64Attribute{
 				Description: "Number of days before expiration to renew certificates",
 				Optional: true,
@@ -257,6 +273,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"split_certificate_chain": schema.BoolAttribute{
+				Description: "If set, separates the leaf certificate from the certificate chain.",
+				Optional: true,
 			},
 			"street_address": schema.StringAttribute{
 				Description: "Street address for issued certificate",
@@ -440,6 +460,12 @@ func (r *PkiCertIssuerResource) Create(ctx context.Context, req resource.CreateR
 		body.SetEnableAcme(&v)
 	}
 
+	// Set enable_scep
+	if !plan.EnableScep.IsNull() && !plan.EnableScep.IsUnknown() {
+		v := plan.EnableScep.ValueBool()
+		body.SetEnableScep(&v)
+	}
+
 	// Set expiration_event_in
 	if !plan.ExpirationEventIn.IsNull() && !plan.ExpirationEventIn.IsUnknown() {
 		body.SetExpirationEventIn(expandStringSet(ctx, plan.ExpirationEventIn))
@@ -529,6 +555,18 @@ func (r *PkiCertIssuerResource) Create(ctx context.Context, req resource.CreateR
 		body.SetProvince(&v)
 	}
 
+	// Set scep_challenge_type
+	if !plan.ScepChallengeType.IsNull() && !plan.ScepChallengeType.IsUnknown() {
+		v := plan.ScepChallengeType.ValueString()
+		body.SetScepChallengeType(&v)
+	}
+
+	// Set scep_password
+	if !plan.ScepPassword.IsNull() && !plan.ScepPassword.IsUnknown() {
+		v := plan.ScepPassword.ValueString()
+		body.SetScepPassword(&v)
+	}
+
 	// Set scheduled_renew
 	if !plan.ScheduledRenew.IsNull() && !plan.ScheduledRenew.IsUnknown() {
 		v := plan.ScheduledRenew.ValueInt64()
@@ -545,6 +583,12 @@ func (r *PkiCertIssuerResource) Create(ctx context.Context, req resource.CreateR
 	if !plan.SignerKeyName.IsNull() && !plan.SignerKeyName.IsUnknown() {
 		v := plan.SignerKeyName.ValueString()
 		body.SetSignerKeyName(&v)
+	}
+
+	// Set split_certificate_chain
+	if !plan.SplitCertificateChain.IsNull() && !plan.SplitCertificateChain.IsUnknown() {
+		v := plan.SplitCertificateChain.ValueBool()
+		body.SetSplitCertificateChain(&v)
 	}
 
 	// Set street_address
@@ -729,6 +773,10 @@ func (r *PkiCertIssuerResource) Update(ctx context.Context, req resource.UpdateR
 		v := plan.EnableAcme.ValueBool()
 		body.SetEnableAcme(&v)
 	}
+	if !plan.EnableScep.IsNull() && !plan.EnableScep.IsUnknown() {
+		v := plan.EnableScep.ValueBool()
+		body.SetEnableScep(&v)
+	}
 	if !plan.ExpirationEventIn.IsNull() && !plan.ExpirationEventIn.IsUnknown() {
 		body.SetExpirationEventIn(expandStringSet(ctx, plan.ExpirationEventIn))
 	}
@@ -788,6 +836,14 @@ func (r *PkiCertIssuerResource) Update(ctx context.Context, req resource.UpdateR
 		v := plan.Province.ValueString()
 		body.SetProvince(&v)
 	}
+	if !plan.ScepChallengeType.IsNull() && !plan.ScepChallengeType.IsUnknown() {
+		v := plan.ScepChallengeType.ValueString()
+		body.SetScepChallengeType(&v)
+	}
+	if !plan.ScepPassword.IsNull() && !plan.ScepPassword.IsUnknown() {
+		v := plan.ScepPassword.ValueString()
+		body.SetScepPassword(&v)
+	}
 	if !plan.ScheduledRenew.IsNull() && !plan.ScheduledRenew.IsUnknown() {
 		v := plan.ScheduledRenew.ValueInt64()
 		body.SetScheduledRenew(&v)
@@ -799,6 +855,10 @@ func (r *PkiCertIssuerResource) Update(ctx context.Context, req resource.UpdateR
 	if !plan.SignerKeyName.IsNull() && !plan.SignerKeyName.IsUnknown() {
 		v := plan.SignerKeyName.ValueString()
 		body.SetSignerKeyName(&v)
+	}
+	if !plan.SplitCertificateChain.IsNull() && !plan.SplitCertificateChain.IsUnknown() {
+		v := plan.SplitCertificateChain.ValueBool()
+		body.SetSplitCertificateChain(&v)
 	}
 	if !plan.StreetAddress.IsNull() && !plan.StreetAddress.IsUnknown() {
 		v := plan.StreetAddress.ValueString()

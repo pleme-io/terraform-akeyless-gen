@@ -34,10 +34,12 @@ func NewGatewayProducerPostgresqlResource() resource.Resource {
 }
 
 type GatewayProducerPostgresqlModel struct {
-	AraEnabled types.Bool `tfsdk:"ara_enabled"`
+	AraEnabled types.String `tfsdk:"ara_enabled"`
 	CreationStatements types.String `tfsdk:"creation_statements"`
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.String `tfsdk:"delete_protection"`
+	EnableAgenticRuntimeAuthority types.String `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.String `tfsdk:"enable_ai_quorum"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
 	Name types.String `tfsdk:"name"`
@@ -69,7 +71,7 @@ func (r *GatewayProducerPostgresqlResource) Metadata(ctx context.Context, req re
 func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
-			"ara_enabled": schema.BoolAttribute{
+			"ara_enabled": schema.StringAttribute{
 				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
 Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Optional: true,
@@ -84,6 +86,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"delete_protection": schema.StringAttribute{
 				Description: "Protection from accidental deletion of this object [true/false]",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.StringAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.StringAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
@@ -147,7 +158,7 @@ cannot embed it (different package, different struct layout).",
 				Optional: true,
 			},
 			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"ssl": schema.BoolAttribute{
@@ -216,7 +227,7 @@ func (r *GatewayProducerPostgresqlResource) Create(ctx context.Context, req reso
 
 	// Set ara_enabled
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
 	}
 
@@ -236,6 +247,18 @@ func (r *GatewayProducerPostgresqlResource) Create(ctx context.Context, req reso
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueString()
 		body.SetDeleteProtection(&v)
+	}
+
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set input_rule
@@ -440,7 +463,7 @@ func (r *GatewayProducerPostgresqlResource) Update(ctx context.Context, req reso
 
 	body := akeyless_api.NewUpdateBody("/gateway-update-producer-postgresql")
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
 	}
 	if !plan.CreationStatements.IsNull() && !plan.CreationStatements.IsUnknown() {
@@ -454,6 +477,14 @@ func (r *GatewayProducerPostgresqlResource) Update(ctx context.Context, req reso
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueString()
 		body.SetDeleteProtection(&v)
+	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))

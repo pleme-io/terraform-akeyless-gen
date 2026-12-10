@@ -37,6 +37,8 @@ type DynamicSecretHanadbModel struct {
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	HanaDbname types.String `tfsdk:"hana_dbname"`
 	HanadbCreateStatements types.String `tfsdk:"hanadb_create_statements"`
 	HanadbHost types.String `tfsdk:"hanadb_host"`
@@ -50,7 +52,7 @@ type DynamicSecretHanadbModel struct {
 	OutputRule types.Set `tfsdk:"output_rule"`
 	PasswordLength types.String `tfsdk:"password_length"`
 	ProducerEncryptionKeyName types.String `tfsdk:"producer_encryption_key_name"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	UseCapitalLetters types.String `tfsdk:"use_capital_letters"`
@@ -82,6 +84,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the object",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"hana_dbname": schema.StringAttribute{
@@ -145,8 +156,8 @@ cannot embed it (different package, different struct layout).",
 				Description: "Dynamic producer encryption key",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -233,6 +244,18 @@ func (r *DynamicSecretHanadbResource) Create(ctx context.Context, req resource.C
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set hana_dbname
 	if !plan.HanaDbname.IsNull() && !plan.HanaDbname.IsUnknown() {
 		v := plan.HanaDbname.ValueString()
@@ -310,7 +333,7 @@ func (r *DynamicSecretHanadbResource) Create(ctx context.Context, req resource.C
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -444,6 +467,14 @@ func (r *DynamicSecretHanadbResource) Update(ctx context.Context, req resource.U
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.HanaDbname.IsNull() && !plan.HanaDbname.IsUnknown() {
 		v := plan.HanaDbname.ValueString()
 		body.SetHanaDbname(&v)
@@ -494,7 +525,7 @@ func (r *DynamicSecretHanadbResource) Update(ctx context.Context, req resource.U
 		body.SetProducerEncryptionKeyName(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {

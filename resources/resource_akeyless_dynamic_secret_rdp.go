@@ -37,9 +37,12 @@ type DynamicSecretRdpModel struct {
 	ProviderType types.String `tfsdk:"ProviderType"`
 	AllowUserExtendSession types.Int64 `tfsdk:"allow_user_extend_session"`
 	AraEnabled types.Bool `tfsdk:"ara_enabled"`
+	BlockParentTargetAccess types.String `tfsdk:"block_parent_target_access"`
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	FixedUserClaimKeyname types.String `tfsdk:"fixed_user_claim_keyname"`
 	FixedUserOnly types.String `tfsdk:"fixed_user_only"`
 	HostProvider types.String `tfsdk:"host_provider"`
@@ -56,7 +59,7 @@ type DynamicSecretRdpModel struct {
 	RdpUserGroups types.String `tfsdk:"rdp_user_groups"`
 	SecureAccessDelay types.Int64 `tfsdk:"secure_access_delay"`
 	SecureAccessRdGatewayServer types.String `tfsdk:"secure_access_rd_gateway_server"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	Target types.Set `tfsdk:"target"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -88,6 +91,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Optional: true,
 			},
+			"block_parent_target_access": schema.StringAttribute{
+				Description: "Block access to the parent target when using a linked target [true/false]. Empty keeps the existing value on update",
+				Optional: true,
+			},
 			"custom_username_template": schema.StringAttribute{
 				Description: "Customize how temporary usernames are generated using go template",
 				Optional: true,
@@ -98,6 +105,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the object",
+				Optional: true,
+			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"fixed_user_claim_keyname": schema.StringAttribute{
@@ -173,8 +189,8 @@ cannot embed it (different package, different struct layout).",
 				Description: "RD Gateway server",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -264,6 +280,12 @@ func (r *DynamicSecretRdpResource) Create(ctx context.Context, req resource.Crea
 		body.SetAraEnabled(&v)
 	}
 
+	// Set block_parent_target_access
+	if !plan.BlockParentTargetAccess.IsNull() && !plan.BlockParentTargetAccess.IsUnknown() {
+		v := plan.BlockParentTargetAccess.ValueString()
+		body.SetBlockParentTargetAccess(&v)
+	}
+
 	// Set custom_username_template
 	if !plan.CustomUsernameTemplate.IsNull() && !plan.CustomUsernameTemplate.IsUnknown() {
 		v := plan.CustomUsernameTemplate.ValueString()
@@ -280,6 +302,18 @@ func (r *DynamicSecretRdpResource) Create(ctx context.Context, req resource.Crea
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
+	}
+
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set fixed_user_claim_keyname
@@ -377,7 +411,7 @@ func (r *DynamicSecretRdpResource) Create(ctx context.Context, req resource.Crea
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -518,6 +552,10 @@ func (r *DynamicSecretRdpResource) Update(ctx context.Context, req resource.Upda
 		v := plan.AraEnabled.ValueBool()
 		body.SetAraEnabled(&v)
 	}
+	if !plan.BlockParentTargetAccess.IsNull() && !plan.BlockParentTargetAccess.IsUnknown() {
+		v := plan.BlockParentTargetAccess.ValueString()
+		body.SetBlockParentTargetAccess(&v)
+	}
 	if !plan.CustomUsernameTemplate.IsNull() && !plan.CustomUsernameTemplate.IsUnknown() {
 		v := plan.CustomUsernameTemplate.ValueString()
 		body.SetCustomUsernameTemplate(&v)
@@ -529,6 +567,14 @@ func (r *DynamicSecretRdpResource) Update(ctx context.Context, req resource.Upda
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
+	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
 	}
 	if !plan.FixedUserClaimKeyname.IsNull() && !plan.FixedUserClaimKeyname.IsUnknown() {
 		v := plan.FixedUserClaimKeyname.ValueString()
@@ -592,7 +638,7 @@ func (r *DynamicSecretRdpResource) Update(ctx context.Context, req resource.Upda
 		body.SetSecureAccessRdGatewayServer(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {

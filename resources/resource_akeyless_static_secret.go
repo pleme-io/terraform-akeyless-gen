@@ -35,13 +35,17 @@ func NewStaticSecretResource() resource.Resource {
 type StaticSecretModel struct {
 	ProviderType types.String `tfsdk:"ProviderType"`
 	Accessibility types.String `tfsdk:"accessibility"`
-	AraEnabled types.Bool `tfsdk:"ara_enabled"`
+	AraEnabled types.String `tfsdk:"ara_enabled"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.String `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.String `tfsdk:"enable_ai_quorum"`
 	Format types.String `tfsdk:"format"`
 	HostProvider types.String `tfsdk:"host_provider"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	LockDuringSraSession types.String `tfsdk:"lock_during_sra_session"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	OutputRule types.Set `tfsdk:"output_rule"`
@@ -67,7 +71,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Secret accessibility: regular or personal",
 				Optional: true,
 			},
-			"ara_enabled": schema.BoolAttribute{
+			"ara_enabled": schema.StringAttribute{
 				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
 When false, user-defined input/output rules are stored but not enforced;
 the base security validation still runs.
@@ -85,6 +89,16 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Description of the object",
 				Optional: true,
 			},
+			"enable_agentic_runtime_authority": schema.StringAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
+field; --ara-enabled shipped first and stays as an undocumented alias
+so existing scripts and the Terraform provider keep working.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.StringAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
+				Optional: true,
+			},
 			"format": schema.StringAttribute{
 				Description: "Secret format [text/json/key-value] (relevant only for type 'generic')",
 				Optional: true,
@@ -100,6 +114,14 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 			},
 			"lock_during_sra_session": schema.StringAttribute{
 				Description: "Lock this secret for read/update while an SRA session is active",
+				Optional: true,
+			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
 				Optional: true,
 			},
 			"max_versions": schema.StringAttribute{
@@ -186,7 +208,7 @@ func (r *StaticSecretResource) Create(ctx context.Context, req resource.CreateRe
 
 	// Set ara_enabled
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
 	}
 
@@ -200,6 +222,18 @@ func (r *StaticSecretResource) Create(ctx context.Context, req resource.CreateRe
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
+	}
+
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set format
@@ -223,6 +257,18 @@ func (r *StaticSecretResource) Create(ctx context.Context, req resource.CreateRe
 	if !plan.LockDuringSraSession.IsNull() && !plan.LockDuringSraSession.IsUnknown() {
 		v := plan.LockDuringSraSession.ValueString()
 		body.SetLockDuringSraSession(&v)
+	}
+
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
 	}
 
 	// Set max_versions
@@ -363,7 +409,7 @@ func (r *StaticSecretResource) Update(ctx context.Context, req resource.UpdateRe
 		body.SetAccessibility(&v)
 	}
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
-		v := plan.AraEnabled.ValueBool()
+		v := plan.AraEnabled.ValueString()
 		body.SetAraEnabled(&v)
 	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
@@ -373,6 +419,14 @@ func (r *StaticSecretResource) Update(ctx context.Context, req resource.UpdateRe
 	if !plan.Description.IsNull() && !plan.Description.IsUnknown() {
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
+	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueString()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueString()
+		body.SetEnableAiQuorum(&v)
 	}
 	if !plan.Format.IsNull() && !plan.Format.IsUnknown() {
 		v := plan.Format.ValueString()
@@ -388,6 +442,14 @@ func (r *StaticSecretResource) Update(ctx context.Context, req resource.UpdateRe
 	if !plan.LockDuringSraSession.IsNull() && !plan.LockDuringSraSession.IsUnknown() {
 		v := plan.LockDuringSraSession.ValueString()
 		body.SetLockDuringSraSession(&v)
+	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
 	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()

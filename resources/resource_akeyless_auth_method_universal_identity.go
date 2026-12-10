@@ -48,6 +48,7 @@ type AuthMethodUniversalIdentityModel struct {
 	GwBoundIps types.Set `tfsdk:"gw_bound_ips"`
 	JwtTtl types.Int64 `tfsdk:"jwt_ttl"`
 	Name types.String `tfsdk:"name"`
+	Owner types.String `tfsdk:"owner"`
 	ProductType types.Set `tfsdk:"product_type"`
 	TreeLength types.Int64 `tfsdk:"tree_length"`
 	Ttl types.Int64 `tfsdk:"ttl"`
@@ -81,7 +82,8 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				ElementType: types.StringType{},
 			},
 			"child_ttl_limit": schema.Int64Attribute{
-				Description: "Maximum child token ttl allowed in uid-create-child-token",
+				Description: "Maximum child token ttl allowed in uid-create-child-token.
+A struct tag cannot hold a constant, so dft must stay equal to types.UniversalIdentityDefaultTTLChildLimit",
 				Optional: true,
 			},
 			"delete_protection": schema.BoolAttribute{
@@ -124,6 +126,11 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
+			},
+			"owner": schema.StringAttribute{
+				Description: "Auth Method owner (free text, up to 255 characters). On update, omit to keep the current owner
+and pass an empty value to clear it",
+				Optional: true,
 			},
 			"product_type": schema.SetAttribute{
 				Description: "Choose the relevant product type for the auth method [sm, sra, pm, dp, ca, ara]",
@@ -251,6 +258,12 @@ func (r *AuthMethodUniversalIdentityResource) Create(ctx context.Context, req re
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+
+	// Set owner
+	if !plan.Owner.IsNull() && !plan.Owner.IsUnknown() {
+		v := plan.Owner.ValueString()
+		body.SetOwner(&v)
 	}
 
 	// Set product_type
@@ -408,6 +421,10 @@ func (r *AuthMethodUniversalIdentityResource) Update(ctx context.Context, req re
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
+	}
+	if !plan.Owner.IsNull() && !plan.Owner.IsUnknown() {
+		v := plan.Owner.ValueString()
+		body.SetOwner(&v)
 	}
 	if !plan.ProductType.IsNull() && !plan.ProductType.IsUnknown() {
 		body.SetProductType(expandStringSet(ctx, plan.ProductType))

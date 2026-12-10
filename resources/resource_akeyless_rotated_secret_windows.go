@@ -40,15 +40,20 @@ type RotatedSecretWindowsModel struct {
 	AutoRotate types.String `tfsdk:"auto_rotate"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	HostProvider types.String `tfsdk:"host_provider"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	Key types.String `tfsdk:"key"`
 	LockDuringSraSession types.String `tfsdk:"lock_during_sra_session"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	OutputRule types.Set `tfsdk:"output_rule"`
 	PasswordLength types.String `tfsdk:"password_length"`
 	RotateAfterDisconnect types.String `tfsdk:"rotate_after_disconnect"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	RotatedPassword types.String `tfsdk:"rotated_password"`
 	RotatedUsername types.String `tfsdk:"rotated_username"`
 	RotationEventIn types.Set `tfsdk:"rotation_event_in"`
@@ -56,7 +61,7 @@ type RotatedSecretWindowsModel struct {
 	RotationInterval types.String `tfsdk:"rotation_interval"`
 	RotatorType types.String `tfsdk:"rotator_type"`
 	SamePassword types.String `tfsdk:"same_password"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	Target types.Set `tfsdk:"target"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -103,6 +108,16 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Description of the object",
 				Optional: true,
 			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
+field; --ara-enabled shipped first and stays as an undocumented alias
+so existing scripts and the Terraform provider keep working.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
+				Optional: true,
+			},
 			"host_provider": schema.StringAttribute{
 				Description: "Host provider type [explicit/target], Default Host provider is explicit, Relevant only for SRA items.",
 				Optional: true,
@@ -118,6 +133,14 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 			},
 			"lock_during_sra_session": schema.StringAttribute{
 				Description: "Lock this secret for read/update while an SRA session is active",
+				Optional: true,
+			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
 				Optional: true,
 			},
 			"max_versions": schema.StringAttribute{
@@ -142,6 +165,10 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 			},
 			"rotate_after_disconnect": schema.StringAttribute{
 				Description: "Rotate after SRA session ends [true/false]",
+				Optional: true,
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
 				Optional: true,
 			},
 			"rotated_password": schema.StringAttribute{
@@ -174,8 +201,8 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Rotate same password for each host from Linked Target",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -275,6 +302,18 @@ func (r *RotatedSecretWindowsResource) Create(ctx context.Context, req resource.
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set host_provider
 	if !plan.HostProvider.IsNull() && !plan.HostProvider.IsUnknown() {
 		v := plan.HostProvider.ValueString()
@@ -296,6 +335,18 @@ func (r *RotatedSecretWindowsResource) Create(ctx context.Context, req resource.
 	if !plan.LockDuringSraSession.IsNull() && !plan.LockDuringSraSession.IsUnknown() {
 		v := plan.LockDuringSraSession.ValueString()
 		body.SetLockDuringSraSession(&v)
+	}
+
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
 	}
 
 	// Set max_versions
@@ -325,6 +376,12 @@ func (r *RotatedSecretWindowsResource) Create(ctx context.Context, req resource.
 	if !plan.RotateAfterDisconnect.IsNull() && !plan.RotateAfterDisconnect.IsUnknown() {
 		v := plan.RotateAfterDisconnect.ValueString()
 		body.SetRotateAfterDisconnect(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set rotated_password
@@ -370,7 +427,7 @@ func (r *RotatedSecretWindowsResource) Create(ctx context.Context, req resource.
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -519,6 +576,14 @@ func (r *RotatedSecretWindowsResource) Update(ctx context.Context, req resource.
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.HostProvider.IsNull() && !plan.HostProvider.IsUnknown() {
 		v := plan.HostProvider.ValueString()
 		body.SetHostProvider(&v)
@@ -533,6 +598,14 @@ func (r *RotatedSecretWindowsResource) Update(ctx context.Context, req resource.
 	if !plan.LockDuringSraSession.IsNull() && !plan.LockDuringSraSession.IsUnknown() {
 		v := plan.LockDuringSraSession.ValueString()
 		body.SetLockDuringSraSession(&v)
+	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
 	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -552,6 +625,10 @@ func (r *RotatedSecretWindowsResource) Update(ctx context.Context, req resource.
 	if !plan.RotateAfterDisconnect.IsNull() && !plan.RotateAfterDisconnect.IsUnknown() {
 		v := plan.RotateAfterDisconnect.ValueString()
 		body.SetRotateAfterDisconnect(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.RotatedPassword.IsNull() && !plan.RotatedPassword.IsUnknown() {
 		v := plan.RotatedPassword.ValueString()
@@ -581,7 +658,7 @@ func (r *RotatedSecretWindowsResource) Update(ctx context.Context, req resource.
 		body.SetSamePassword(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {

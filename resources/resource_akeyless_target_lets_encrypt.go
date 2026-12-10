@@ -36,16 +36,23 @@ type TargetLetsEncryptModel struct {
 	AcmeChallenge types.String `tfsdk:"acme_challenge"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	DnsPropagationWait types.String `tfsdk:"dns_propagation_wait"`
+	DnsResolvers types.Set `tfsdk:"dns_resolvers"`
+	DnsSkipPrecheck types.Bool `tfsdk:"dns_skip_precheck"`
 	DnsTargetCreds types.String `tfsdk:"dns_target_creds"`
+	DnsTimeout types.String `tfsdk:"dns_timeout"`
 	DnsZone types.String `tfsdk:"dns_zone"`
 	Email types.String `tfsdk:"email"`
 	GcpProject types.String `tfsdk:"gcp_project"`
 	HostedZone types.String `tfsdk:"hosted_zone"`
 	Key types.String `tfsdk:"key"`
 	LetsEncryptUrl types.String `tfsdk:"lets_encrypt_url"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	ResourceGroup types.String `tfsdk:"resource_group"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	Timeout types.String `tfsdk:"timeout"`
 }
 
@@ -68,8 +75,25 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Target description",
 				Optional: true,
 			},
+			"dns_propagation_wait": schema.StringAttribute{
+				Description: "Fixed wait after TXT publish (e.g. 30s, 2m). If omitted with pre-check on, no extra sleep (polling only). If omitted with --dns-skip-precheck, gateway uses 30s. DNS challenge only",
+				Optional: true,
+			},
+			"dns_resolvers": schema.SetAttribute{
+				Description: "Custom DNS resolvers (ip:port) for DNS-01. Repeat for multiple. If omitted, Lego uses /etc/resolv.conf or Google Public DNS. DNS challenge only",
+				Optional: true,
+				ElementType: types.StringType{},
+			},
+			"dns_skip_precheck": schema.BoolAttribute{
+				Description: "Skip DNS TXT pre-check before CA validation. If --dns-propagation-wait is omitted and this flag is set, gateway waits 30s before CA validation. DNS challenge only",
+				Optional: true,
+			},
 			"dns_target_creds": schema.StringAttribute{
 				Description: "Name of existing cloud target for DNS credentials. Required when acme-challenge=dns. Supported: AWS, Azure, GCP, Cloudflare targets",
+				Optional: true,
+			},
+			"dns_timeout": schema.StringAttribute{
+				Description: "Per-query DNS lookup timeout during pre-check (e.g. 10s), not total poll time. If omitted with pre-check on, Lego library default applies (10s per query on Linux). Ignored when --dns-skip-precheck is set. DNS challenge only",
 				Optional: true,
 			},
 			"dns_zone": schema.StringAttribute{
@@ -98,6 +122,14 @@ Required when dns-target-creds points to AWS target",
 				Description: "",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Set the maximum number of versions, limited by the account settings defaults.",
 				Optional: true,
@@ -111,6 +143,10 @@ Required when dns-target-creds points to AWS target",
 			},
 			"resource_group": schema.StringAttribute{
 				Description: "Azure resource group name. Required when dns-target-creds points to Azure target",
+				Optional: true,
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
 				Optional: true,
 			},
 			"timeout": schema.StringAttribute{
@@ -166,10 +202,33 @@ func (r *TargetLetsEncryptResource) Create(ctx context.Context, req resource.Cre
 		body.SetDescription(&v)
 	}
 
+	// Set dns_propagation_wait
+	if !plan.DnsPropagationWait.IsNull() && !plan.DnsPropagationWait.IsUnknown() {
+		v := plan.DnsPropagationWait.ValueString()
+		body.SetDnsPropagationWait(&v)
+	}
+
+	// Set dns_resolvers
+	if !plan.DnsResolvers.IsNull() && !plan.DnsResolvers.IsUnknown() {
+		body.SetDnsResolvers(expandStringSet(ctx, plan.DnsResolvers))
+	}
+
+	// Set dns_skip_precheck
+	if !plan.DnsSkipPrecheck.IsNull() && !plan.DnsSkipPrecheck.IsUnknown() {
+		v := plan.DnsSkipPrecheck.ValueBool()
+		body.SetDnsSkipPrecheck(&v)
+	}
+
 	// Set dns_target_creds
 	if !plan.DnsTargetCreds.IsNull() && !plan.DnsTargetCreds.IsUnknown() {
 		v := plan.DnsTargetCreds.ValueString()
 		body.SetDnsTargetCreds(&v)
+	}
+
+	// Set dns_timeout
+	if !plan.DnsTimeout.IsNull() && !plan.DnsTimeout.IsUnknown() {
+		v := plan.DnsTimeout.ValueString()
+		body.SetDnsTimeout(&v)
 	}
 
 	// Set dns_zone
@@ -208,6 +267,18 @@ func (r *TargetLetsEncryptResource) Create(ctx context.Context, req resource.Cre
 		body.SetLetsEncryptUrl(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -224,6 +295,12 @@ func (r *TargetLetsEncryptResource) Create(ctx context.Context, req resource.Cre
 	if !plan.ResourceGroup.IsNull() && !plan.ResourceGroup.IsUnknown() {
 		v := plan.ResourceGroup.ValueString()
 		body.SetResourceGroup(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set timeout
@@ -314,9 +391,24 @@ func (r *TargetLetsEncryptResource) Update(ctx context.Context, req resource.Upd
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.DnsPropagationWait.IsNull() && !plan.DnsPropagationWait.IsUnknown() {
+		v := plan.DnsPropagationWait.ValueString()
+		body.SetDnsPropagationWait(&v)
+	}
+	if !plan.DnsResolvers.IsNull() && !plan.DnsResolvers.IsUnknown() {
+		body.SetDnsResolvers(expandStringSet(ctx, plan.DnsResolvers))
+	}
+	if !plan.DnsSkipPrecheck.IsNull() && !plan.DnsSkipPrecheck.IsUnknown() {
+		v := plan.DnsSkipPrecheck.ValueBool()
+		body.SetDnsSkipPrecheck(&v)
+	}
 	if !plan.DnsTargetCreds.IsNull() && !plan.DnsTargetCreds.IsUnknown() {
 		v := plan.DnsTargetCreds.ValueString()
 		body.SetDnsTargetCreds(&v)
+	}
+	if !plan.DnsTimeout.IsNull() && !plan.DnsTimeout.IsUnknown() {
+		v := plan.DnsTimeout.ValueString()
+		body.SetDnsTimeout(&v)
 	}
 	if !plan.DnsZone.IsNull() && !plan.DnsZone.IsUnknown() {
 		v := plan.DnsZone.ValueString()
@@ -342,6 +434,14 @@ func (r *TargetLetsEncryptResource) Update(ctx context.Context, req resource.Upd
 		v := plan.LetsEncryptUrl.ValueString()
 		body.SetLetsEncryptUrl(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -353,6 +453,10 @@ func (r *TargetLetsEncryptResource) Update(ctx context.Context, req resource.Upd
 	if !plan.ResourceGroup.IsNull() && !plan.ResourceGroup.IsUnknown() {
 		v := plan.ResourceGroup.ValueString()
 		body.SetResourceGroup(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.Timeout.IsNull() && !plan.Timeout.IsUnknown() {
 		v := plan.Timeout.ValueString()

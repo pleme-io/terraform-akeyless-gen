@@ -40,22 +40,27 @@ type RotatedSecretSplunkModel struct {
 	AutoRotate types.String `tfsdk:"auto_rotate"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	ExpirationDate types.String `tfsdk:"expiration_date"`
 	HecToken types.String `tfsdk:"hec_token"`
 	HecTokenName types.String `tfsdk:"hec_token_name"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	Key types.String `tfsdk:"key"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	OutputRule types.Set `tfsdk:"output_rule"`
 	PasswordLength types.String `tfsdk:"password_length"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	RotatedPassword types.String `tfsdk:"rotated_password"`
 	RotatedUsername types.String `tfsdk:"rotated_username"`
 	RotationEventIn types.Set `tfsdk:"rotation_event_in"`
 	RotationHour types.Int64 `tfsdk:"rotation_hour"`
 	RotationInterval types.String `tfsdk:"rotation_interval"`
 	RotatorType types.String `tfsdk:"rotator_type"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	SplunkToken types.String `tfsdk:"splunk_token"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -103,6 +108,16 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Description of the object",
 				Optional: true,
 			},
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
+field; --ara-enabled shipped first and stays as an undocumented alias
+so existing scripts and the Terraform provider keep working.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
+				Optional: true,
+			},
 			"expiration_date": schema.StringAttribute{
 				Description: "Token expiration date in YYYY-MM-DD format (required for rotator-type=token when manual rotation is selected and no existing token is provided). Time will be set to 00:00 UTC.",
 				Optional: true,
@@ -124,6 +139,14 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Encryption key name for the secret value",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Maximum number of versions",
 				Optional: true,
@@ -142,6 +165,10 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 			},
 			"password_length": schema.StringAttribute{
 				Description: "Length of the password to be generated",
+				Optional: true,
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
 				Optional: true,
 			},
 			"rotated_password": schema.StringAttribute{
@@ -170,8 +197,8 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "The rotator type: target or password",
 				Required: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"splunk_token": schema.StringAttribute{
@@ -274,6 +301,18 @@ func (r *RotatedSecretSplunkResource) Create(ctx context.Context, req resource.C
 		body.SetDescription(&v)
 	}
 
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
+
 	// Set expiration_date
 	if !plan.ExpirationDate.IsNull() && !plan.ExpirationDate.IsUnknown() {
 		v := plan.ExpirationDate.ValueString()
@@ -303,6 +342,18 @@ func (r *RotatedSecretSplunkResource) Create(ctx context.Context, req resource.C
 		body.SetKey(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -324,6 +375,12 @@ func (r *RotatedSecretSplunkResource) Create(ctx context.Context, req resource.C
 	if !plan.PasswordLength.IsNull() && !plan.PasswordLength.IsUnknown() {
 		v := plan.PasswordLength.ValueString()
 		body.SetPasswordLength(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set rotated_password
@@ -363,7 +420,7 @@ func (r *RotatedSecretSplunkResource) Create(ctx context.Context, req resource.C
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -519,6 +576,14 @@ func (r *RotatedSecretSplunkResource) Update(ctx context.Context, req resource.U
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
+	}
 	if !plan.ExpirationDate.IsNull() && !plan.ExpirationDate.IsUnknown() {
 		v := plan.ExpirationDate.ValueString()
 		body.SetExpirationDate(&v)
@@ -538,6 +603,14 @@ func (r *RotatedSecretSplunkResource) Update(ctx context.Context, req resource.U
 		v := plan.Key.ValueString()
 		body.SetKey(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -552,6 +625,10 @@ func (r *RotatedSecretSplunkResource) Update(ctx context.Context, req resource.U
 	if !plan.PasswordLength.IsNull() && !plan.PasswordLength.IsUnknown() {
 		v := plan.PasswordLength.ValueString()
 		body.SetPasswordLength(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.RotatedPassword.IsNull() && !plan.RotatedPassword.IsUnknown() {
 		v := plan.RotatedPassword.ValueString()
@@ -577,7 +654,7 @@ func (r *RotatedSecretSplunkResource) Update(ctx context.Context, req resource.U
 		body.SetRotatorType(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.SplunkToken.IsNull() && !plan.SplunkToken.IsUnknown() {

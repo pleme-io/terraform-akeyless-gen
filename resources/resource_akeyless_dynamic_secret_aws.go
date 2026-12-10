@@ -35,7 +35,6 @@ func NewDynamicSecretAwsResource() resource.Resource {
 
 type DynamicSecretAwsModel struct {
 	AccessMode types.String `tfsdk:"access_mode"`
-	AdminRotationIntervalDays types.Int64 `tfsdk:"admin_rotation_interval_days"`
 	AraEnabled types.Bool `tfsdk:"ara_enabled"`
 	AwsAccessKeyId types.String `tfsdk:"aws_access_key_id"`
 	AwsAccessSecretKey types.String `tfsdk:"aws_access_secret_key"`
@@ -48,7 +47,8 @@ type DynamicSecretAwsModel struct {
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
-	EnableAdminRotation types.Bool `tfsdk:"enable_admin_rotation"`
+	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
+	EnableAiQuorum types.Bool `tfsdk:"enable_ai_quorum"`
 	InputRule types.Set `tfsdk:"input_rule"`
 	ItemCustomFields types.Map `tfsdk:"item_custom_fields"`
 	Name types.String `tfsdk:"name"`
@@ -58,7 +58,7 @@ type DynamicSecretAwsModel struct {
 	Region types.String `tfsdk:"region"`
 	SecureAccessDelay types.Int64 `tfsdk:"secure_access_delay"`
 	SessionTags types.String `tfsdk:"session_tags"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
+	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	TransitiveTagKeys types.String `tfsdk:"transitive_tag_keys"`
@@ -78,10 +78,6 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 		Attributes: map[string]schema.Attribute{
 			"access_mode": schema.StringAttribute{
 				Description: "AWS access mode: iam_user or assume_role",
-				Optional: true,
-			},
-			"admin_rotation_interval_days": schema.Int64Attribute{
-				Description: "Admin credentials rotation interval in days",
 				Optional: true,
 			},
 			"ara_enabled": schema.BoolAttribute{
@@ -135,8 +131,13 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Description: "Description of the object",
 				Optional: true,
 			},
-			"enable_admin_rotation": schema.BoolAttribute{
-				Description: "Automatic admin credentials rotation",
+			"enable_agentic_runtime_authority": schema.BoolAttribute{
+				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
+shipped first and stays as an undocumented alias.",
+				Optional: true,
+			},
+			"enable_ai_quorum": schema.BoolAttribute{
+				Description: "Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
@@ -183,8 +184,8 @@ cannot embed it (different package, different struct layout).",
 				Description: "String of Key value session tags comma separated, relevant only for Assumed Role",
 				Optional: true,
 			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped",
+			"skip_dry_run": schema.BoolAttribute{
+				Description: "If set, dry-run will be skipped [true/false]",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -255,12 +256,6 @@ func (r *DynamicSecretAwsResource) Create(ctx context.Context, req resource.Crea
 	if !plan.AccessMode.IsNull() && !plan.AccessMode.IsUnknown() {
 		v := plan.AccessMode.ValueString()
 		body.SetAccessMode(&v)
-	}
-
-	// Set admin_rotation_interval_days
-	if !plan.AdminRotationIntervalDays.IsNull() && !plan.AdminRotationIntervalDays.IsUnknown() {
-		v := plan.AdminRotationIntervalDays.ValueInt64()
-		body.SetAdminRotationIntervalDays(&v)
 	}
 
 	// Set ara_enabled
@@ -335,10 +330,16 @@ func (r *DynamicSecretAwsResource) Create(ctx context.Context, req resource.Crea
 		body.SetDescription(&v)
 	}
 
-	// Set enable_admin_rotation
-	if !plan.EnableAdminRotation.IsNull() && !plan.EnableAdminRotation.IsUnknown() {
-		v := plan.EnableAdminRotation.ValueBool()
-		body.SetEnableAdminRotation(&v)
+	// Set enable_agentic_runtime_authority
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+
+	// Set enable_ai_quorum
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
 	}
 
 	// Set input_rule
@@ -394,7 +395,7 @@ func (r *DynamicSecretAwsResource) Create(ctx context.Context, req resource.Crea
 
 	// Set skip_dry_run
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 
@@ -531,10 +532,6 @@ func (r *DynamicSecretAwsResource) Update(ctx context.Context, req resource.Upda
 		v := plan.AccessMode.ValueString()
 		body.SetAccessMode(&v)
 	}
-	if !plan.AdminRotationIntervalDays.IsNull() && !plan.AdminRotationIntervalDays.IsUnknown() {
-		v := plan.AdminRotationIntervalDays.ValueInt64()
-		body.SetAdminRotationIntervalDays(&v)
-	}
 	if !plan.AraEnabled.IsNull() && !plan.AraEnabled.IsUnknown() {
 		v := plan.AraEnabled.ValueBool()
 		body.SetAraEnabled(&v)
@@ -583,9 +580,13 @@ func (r *DynamicSecretAwsResource) Update(ctx context.Context, req resource.Upda
 		v := plan.Description.ValueString()
 		body.SetDescription(&v)
 	}
-	if !plan.EnableAdminRotation.IsNull() && !plan.EnableAdminRotation.IsUnknown() {
-		v := plan.EnableAdminRotation.ValueBool()
-		body.SetEnableAdminRotation(&v)
+	if !plan.EnableAgenticRuntimeAuthority.IsNull() && !plan.EnableAgenticRuntimeAuthority.IsUnknown() {
+		v := plan.EnableAgenticRuntimeAuthority.ValueBool()
+		body.SetEnableAgenticRuntimeAuthority(&v)
+	}
+	if !plan.EnableAiQuorum.IsNull() && !plan.EnableAiQuorum.IsUnknown() {
+		v := plan.EnableAiQuorum.ValueBool()
+		body.SetEnableAiQuorum(&v)
 	}
 	if !plan.InputRule.IsNull() && !plan.InputRule.IsUnknown() {
 		body.SetInputRule(expandStringSet(ctx, plan.InputRule))
@@ -621,7 +622,7 @@ func (r *DynamicSecretAwsResource) Update(ctx context.Context, req resource.Upda
 		body.SetSessionTags(&v)
 	}
 	if !plan.SkipDryRun.IsNull() && !plan.SkipDryRun.IsUnknown() {
-		v := plan.SkipDryRun.ValueString()
+		v := plan.SkipDryRun.ValueBool()
 		body.SetSkipDryRun(&v)
 	}
 	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {

@@ -36,8 +36,12 @@ type TargetLinkedModel struct {
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Hosts types.String `tfsdk:"hosts"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
+	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	ParentTargetName types.String `tfsdk:"parent_target_name"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	Type types.String `tfsdk:"type"`
 }
 
@@ -60,6 +64,18 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Hosts for the linked target",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
+			"max_versions": schema.StringAttribute{
+				Description: "Set the maximum number of versions, limited by the account settings defaults.",
+				Optional: true,
+			},
 			"name": schema.StringAttribute{
 				Description: "Target name",
 				Required: true,
@@ -69,6 +85,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			},
 			"parent_target_name": schema.StringAttribute{
 				Description: "Parent target name to link to",
+				Optional: true,
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
 				Optional: true,
 			},
 			"type": schema.StringAttribute{
@@ -124,6 +144,24 @@ func (r *TargetLinkedResource) Create(ctx context.Context, req resource.CreateRe
 		body.SetHosts(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
+	// Set max_versions
+	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
+		v := plan.MaxVersions.ValueString()
+		body.SetMaxVersions(&v)
+	}
+
 	// Set name
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
@@ -134,6 +172,12 @@ func (r *TargetLinkedResource) Create(ctx context.Context, req resource.CreateRe
 	if !plan.ParentTargetName.IsNull() && !plan.ParentTargetName.IsUnknown() {
 		v := plan.ParentTargetName.ValueString()
 		body.SetParentTargetName(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set type
@@ -227,6 +271,18 @@ func (r *TargetLinkedResource) Update(ctx context.Context, req resource.UpdateRe
 		v := plan.Hosts.ValueString()
 		body.SetHosts(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
+		v := plan.MaxVersions.ValueString()
+		body.SetMaxVersions(&v)
+	}
 	if !plan.Name.IsNull() && !plan.Name.IsUnknown() {
 		v := plan.Name.ValueString()
 		body.SetName(&v)
@@ -234,6 +290,10 @@ func (r *TargetLinkedResource) Update(ctx context.Context, req resource.UpdateRe
 	if !plan.ParentTargetName.IsNull() && !plan.ParentTargetName.IsUnknown() {
 		v := plan.ParentTargetName.ValueString()
 		body.SetParentTargetName(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.Type.IsNull() && !plan.Type.IsUnknown() {
 		v := plan.Type.ValueString()

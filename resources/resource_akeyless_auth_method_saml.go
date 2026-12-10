@@ -43,12 +43,18 @@ type AuthMethodSamlModel struct {
 	Description types.String `tfsdk:"description"`
 	ExpirationEventIn types.Set `tfsdk:"expiration_event_in"`
 	ForceSubClaims types.Bool `tfsdk:"force_sub_claims"`
+	GatewayUrl types.String `tfsdk:"gateway_url"`
 	GwBoundIps types.Set `tfsdk:"gw_bound_ips"`
 	IdpMetadataUrl types.String `tfsdk:"idp_metadata_url"`
 	IdpMetadataXmlData types.String `tfsdk:"idp_metadata_xml_data"`
 	JwtTtl types.Int64 `tfsdk:"jwt_ttl"`
 	Name types.String `tfsdk:"name"`
+	Owner types.String `tfsdk:"owner"`
 	ProductType types.Set `tfsdk:"product_type"`
+	ScimBearerAccessId types.String `tfsdk:"scim_bearer_access_id"`
+	ScimEnabled types.String `tfsdk:"scim_enabled"`
+	ScimEndpoint types.String `tfsdk:"scim_endpoint"`
+	ScimGatewayUrl types.String `tfsdk:"scim_gateway_url"`
 	SubclaimsDelimiters types.Set `tfsdk:"subclaims_delimiters"`
 	UniqueIdentifier types.String `tfsdk:"unique_identifier"`
 	UseDedicatedSamlUrls types.Bool `tfsdk:"use_dedicated_saml_urls"`
@@ -102,6 +108,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Force sub-claims enforcement",
 				Optional: true,
 			},
+			"gateway_url": schema.StringAttribute{
+				Description: "Akeyless Gateway URL (Configuration Management port). Relevant only when working with Gateway mode",
+				Optional: true,
+			},
 			"gw_bound_ips": schema.SetAttribute{
 				Description: "Gateway CIDR whitelist",
 				Optional: true,
@@ -126,10 +136,31 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
+			"owner": schema.StringAttribute{
+				Description: "Auth Method owner (free text, up to 255 characters). On update, omit to keep the current owner
+and pass an empty value to clear it",
+				Optional: true,
+			},
 			"product_type": schema.SetAttribute{
 				Description: "Choose the relevant product type for the auth method [sm, sra, pm, dp, ca, ara]",
 				Optional: true,
 				ElementType: types.StringType{},
+			},
+			"scim_bearer_access_id": schema.StringAttribute{
+				Description: "Access ID of the API Key auth method the IdP uses as the SCIM bearer",
+				Optional: true,
+			},
+			"scim_enabled": schema.StringAttribute{
+				Description: "Enable SCIM provisioning for this auth method [true/false]",
+				Optional: true,
+			},
+			"scim_endpoint": schema.StringAttribute{
+				Description: "Where the IdP reaches the SCIM endpoint [public/private]. public is served by Akeyless, private by your own Akeyless Gateway",
+				Optional: true,
+			},
+			"scim_gateway_url": schema.StringAttribute{
+				Description: "URL of the Akeyless Gateway that serves the SCIM endpoint to the IdP, for example https://gateway.example.com:8000. Required for the private endpoint",
+				Optional: true,
 			},
 			"subclaims_delimiters": schema.SetAttribute{
 				Description: "Delimiters for subclaim splitting",
@@ -224,6 +255,12 @@ func (r *AuthMethodSamlResource) Create(ctx context.Context, req resource.Create
 		body.SetForceSubClaims(&v)
 	}
 
+	// Set gateway_url
+	if !plan.GatewayUrl.IsNull() && !plan.GatewayUrl.IsUnknown() {
+		v := plan.GatewayUrl.ValueString()
+		body.SetGatewayUrl(&v)
+	}
+
 	// Set gw_bound_ips
 	if !plan.GwBoundIps.IsNull() && !plan.GwBoundIps.IsUnknown() {
 		body.SetGwBoundIps(expandStringSet(ctx, plan.GwBoundIps))
@@ -253,9 +290,39 @@ func (r *AuthMethodSamlResource) Create(ctx context.Context, req resource.Create
 		body.SetName(&v)
 	}
 
+	// Set owner
+	if !plan.Owner.IsNull() && !plan.Owner.IsUnknown() {
+		v := plan.Owner.ValueString()
+		body.SetOwner(&v)
+	}
+
 	// Set product_type
 	if !plan.ProductType.IsNull() && !plan.ProductType.IsUnknown() {
 		body.SetProductType(expandStringSet(ctx, plan.ProductType))
+	}
+
+	// Set scim_bearer_access_id
+	if !plan.ScimBearerAccessId.IsNull() && !plan.ScimBearerAccessId.IsUnknown() {
+		v := plan.ScimBearerAccessId.ValueString()
+		body.SetScimBearerAccessId(&v)
+	}
+
+	// Set scim_enabled
+	if !plan.ScimEnabled.IsNull() && !plan.ScimEnabled.IsUnknown() {
+		v := plan.ScimEnabled.ValueString()
+		body.SetScimEnabled(&v)
+	}
+
+	// Set scim_endpoint
+	if !plan.ScimEndpoint.IsNull() && !plan.ScimEndpoint.IsUnknown() {
+		v := plan.ScimEndpoint.ValueString()
+		body.SetScimEndpoint(&v)
+	}
+
+	// Set scim_gateway_url
+	if !plan.ScimGatewayUrl.IsNull() && !plan.ScimGatewayUrl.IsUnknown() {
+		v := plan.ScimGatewayUrl.ValueString()
+		body.SetScimGatewayUrl(&v)
 	}
 
 	// Set subclaims_delimiters
@@ -387,6 +454,10 @@ func (r *AuthMethodSamlResource) Update(ctx context.Context, req resource.Update
 		v := plan.ForceSubClaims.ValueBool()
 		body.SetForceSubClaims(&v)
 	}
+	if !plan.GatewayUrl.IsNull() && !plan.GatewayUrl.IsUnknown() {
+		v := plan.GatewayUrl.ValueString()
+		body.SetGatewayUrl(&v)
+	}
 	if !plan.GwBoundIps.IsNull() && !plan.GwBoundIps.IsUnknown() {
 		body.SetGwBoundIps(expandStringSet(ctx, plan.GwBoundIps))
 	}
@@ -406,8 +477,28 @@ func (r *AuthMethodSamlResource) Update(ctx context.Context, req resource.Update
 		v := plan.Name.ValueString()
 		body.SetName(&v)
 	}
+	if !plan.Owner.IsNull() && !plan.Owner.IsUnknown() {
+		v := plan.Owner.ValueString()
+		body.SetOwner(&v)
+	}
 	if !plan.ProductType.IsNull() && !plan.ProductType.IsUnknown() {
 		body.SetProductType(expandStringSet(ctx, plan.ProductType))
+	}
+	if !plan.ScimBearerAccessId.IsNull() && !plan.ScimBearerAccessId.IsUnknown() {
+		v := plan.ScimBearerAccessId.ValueString()
+		body.SetScimBearerAccessId(&v)
+	}
+	if !plan.ScimEnabled.IsNull() && !plan.ScimEnabled.IsUnknown() {
+		v := plan.ScimEnabled.ValueString()
+		body.SetScimEnabled(&v)
+	}
+	if !plan.ScimEndpoint.IsNull() && !plan.ScimEndpoint.IsUnknown() {
+		v := plan.ScimEndpoint.ValueString()
+		body.SetScimEndpoint(&v)
+	}
+	if !plan.ScimGatewayUrl.IsNull() && !plan.ScimGatewayUrl.IsUnknown() {
+		v := plan.ScimGatewayUrl.ValueString()
+		body.SetScimGatewayUrl(&v)
 	}
 	if !plan.SubclaimsDelimiters.IsNull() && !plan.SubclaimsDelimiters.IsUnknown() {
 		body.SetSubclaimsDelimiters(expandStringSet(ctx, plan.SubclaimsDelimiters))

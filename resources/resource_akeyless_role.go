@@ -34,6 +34,7 @@ func NewRoleResource() resource.Resource {
 
 type RoleModel struct {
 	AnalyticsAccess types.String `tfsdk:"analytics_access"`
+	ApproveAccessRequest types.String `tfsdk:"approve_access_request"`
 	AraReportsAccess types.String `tfsdk:"ara_reports_access"`
 	AuditAccess types.String `tfsdk:"audit_access"`
 	Comment types.String `tfsdk:"comment"`
@@ -47,6 +48,7 @@ type RoleModel struct {
 	Name types.String `tfsdk:"name"`
 	ReverseRbacAccess types.String `tfsdk:"reverse_rbac_access"`
 	SraReportsAccess types.String `tfsdk:"sra_reports_access"`
+	UnlockSecrets types.String `tfsdk:"unlock_secrets"`
 	UsageReportsAccess types.String `tfsdk:"usage_reports_access"`
 }
 
@@ -59,6 +61,13 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 		Attributes: map[string]schema.Attribute{
 			"analytics_access": schema.StringAttribute{
 				Description: "Allow this role to view analytics",
+				Optional: true,
+			},
+			"approve_access_request": schema.StringAttribute{
+				Description: "Allow this role to approve Access Requests for items. Currently only 'none',
+'scoped' and 'all' values are supported. The tier controls how broadly the
+approver may list Auth Methods; neither tier lets them grant permissions they
+do not already hold on the requested item or target.",
 				Optional: true,
 			},
 			"ara_reports_access": schema.StringAttribute{
@@ -120,6 +129,11 @@ values are supported.",
 				Description: "Allow this role to view SRA reports",
 				Optional: true,
 			},
+			"unlock_secrets": schema.StringAttribute{
+				Description: "Allow this role to force-unlock locked secrets. Currently only 'none', 'scoped' and 'all'
+values are supported.",
+				Optional: true,
+			},
 			"usage_reports_access": schema.StringAttribute{
 				Description: "Allow this role to view Usage Report. Currently only 'none' and
 'all' values are supported.",
@@ -160,6 +174,12 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if !plan.AnalyticsAccess.IsNull() && !plan.AnalyticsAccess.IsUnknown() {
 		v := plan.AnalyticsAccess.ValueString()
 		body.SetAnalyticsAccess(&v)
+	}
+
+	// Set approve_access_request
+	if !plan.ApproveAccessRequest.IsNull() && !plan.ApproveAccessRequest.IsUnknown() {
+		v := plan.ApproveAccessRequest.ValueString()
+		body.SetApproveAccessRequest(&v)
 	}
 
 	// Set ara_reports_access
@@ -237,6 +257,12 @@ func (r *RoleResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if !plan.SraReportsAccess.IsNull() && !plan.SraReportsAccess.IsUnknown() {
 		v := plan.SraReportsAccess.ValueString()
 		body.SetSraReportsAccess(&v)
+	}
+
+	// Set unlock_secrets
+	if !plan.UnlockSecrets.IsNull() && !plan.UnlockSecrets.IsUnknown() {
+		v := plan.UnlockSecrets.ValueString()
+		body.SetUnlockSecrets(&v)
 	}
 
 	// Set usage_reports_access
@@ -319,6 +345,10 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		v := plan.AnalyticsAccess.ValueString()
 		body.SetAnalyticsAccess(&v)
 	}
+	if !plan.ApproveAccessRequest.IsNull() && !plan.ApproveAccessRequest.IsUnknown() {
+		v := plan.ApproveAccessRequest.ValueString()
+		body.SetApproveAccessRequest(&v)
+	}
 	if !plan.AraReportsAccess.IsNull() && !plan.AraReportsAccess.IsUnknown() {
 		v := plan.AraReportsAccess.ValueString()
 		body.SetAraReportsAccess(&v)
@@ -369,6 +399,10 @@ func (r *RoleResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if !plan.SraReportsAccess.IsNull() && !plan.SraReportsAccess.IsUnknown() {
 		v := plan.SraReportsAccess.ValueString()
 		body.SetSraReportsAccess(&v)
+	}
+	if !plan.UnlockSecrets.IsNull() && !plan.UnlockSecrets.IsUnknown() {
+		v := plan.UnlockSecrets.ValueString()
+		body.SetUnlockSecrets(&v)
 	}
 	if !plan.UsageReportsAccess.IsNull() && !plan.UsageReportsAccess.IsUnknown() {
 		v := plan.UsageReportsAccess.ValueString()

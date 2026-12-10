@@ -40,10 +40,13 @@ type TargetAzureModel struct {
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Key types.String `tfsdk:"key"`
+	LockOnRead types.String `tfsdk:"lock_on_read"`
+	LockTtl types.String `tfsdk:"lock_ttl"`
 	MaxVersions types.String `tfsdk:"max_versions"`
 	Name types.String `tfsdk:"name"`
 	ResourceGroupName types.String `tfsdk:"resource_group_name"`
 	ResourceName types.String `tfsdk:"resource_name"`
+	RotateOnUnlock types.String `tfsdk:"rotate_on_unlock"`
 	SubscriptionId types.String `tfsdk:"subscription_id"`
 	TenantId types.String `tfsdk:"tenant_id"`
 	UseGwCloudIdentity types.Bool `tfsdk:"use_gw_cloud_identity"`
@@ -85,6 +88,14 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "The name of a key that used to encrypt the target secret value (if empty, the account default protectionKey key will be used)",
 				Optional: true,
 			},
+			"lock_on_read": schema.StringAttribute{
+				Description: "Lock this secret after each successful value read",
+				Optional: true,
+			},
+			"lock_ttl": schema.StringAttribute{
+				Description: "Lock TTL in minutes",
+				Optional: true,
+			},
 			"max_versions": schema.StringAttribute{
 				Description: "Set the maximum number of versions, limited by the account settings defaults.",
 				Optional: true,
@@ -102,6 +113,10 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			},
 			"resource_name": schema.StringAttribute{
 				Description: "Azure resource name",
+				Optional: true,
+			},
+			"rotate_on_unlock": schema.StringAttribute{
+				Description: "Rotate this secret after it is unlocked",
 				Optional: true,
 			},
 			"subscription_id": schema.StringAttribute{
@@ -189,6 +204,18 @@ func (r *TargetAzureResource) Create(ctx context.Context, req resource.CreateReq
 		body.SetKey(&v)
 	}
 
+	// Set lock_on_read
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+
+	// Set lock_ttl
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
+
 	// Set max_versions
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
@@ -211,6 +238,12 @@ func (r *TargetAzureResource) Create(ctx context.Context, req resource.CreateReq
 	if !plan.ResourceName.IsNull() && !plan.ResourceName.IsUnknown() {
 		v := plan.ResourceName.ValueString()
 		body.SetResourceName(&v)
+	}
+
+	// Set rotate_on_unlock
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 
 	// Set subscription_id
@@ -329,6 +362,14 @@ func (r *TargetAzureResource) Update(ctx context.Context, req resource.UpdateReq
 		v := plan.Key.ValueString()
 		body.SetKey(&v)
 	}
+	if !plan.LockOnRead.IsNull() && !plan.LockOnRead.IsUnknown() {
+		v := plan.LockOnRead.ValueString()
+		body.SetLockOnRead(&v)
+	}
+	if !plan.LockTtl.IsNull() && !plan.LockTtl.IsUnknown() {
+		v := plan.LockTtl.ValueString()
+		body.SetLockTtl(&v)
+	}
 	if !plan.MaxVersions.IsNull() && !plan.MaxVersions.IsUnknown() {
 		v := plan.MaxVersions.ValueString()
 		body.SetMaxVersions(&v)
@@ -344,6 +385,10 @@ func (r *TargetAzureResource) Update(ctx context.Context, req resource.UpdateReq
 	if !plan.ResourceName.IsNull() && !plan.ResourceName.IsUnknown() {
 		v := plan.ResourceName.ValueString()
 		body.SetResourceName(&v)
+	}
+	if !plan.RotateOnUnlock.IsNull() && !plan.RotateOnUnlock.IsUnknown() {
+		v := plan.RotateOnUnlock.ValueString()
+		body.SetRotateOnUnlock(&v)
 	}
 	if !plan.SubscriptionId.IsNull() && !plan.SubscriptionId.IsUnknown() {
 		v := plan.SubscriptionId.ValueString()
