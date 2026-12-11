@@ -55,7 +55,6 @@ type GatewayProducerEksModel struct {
 	SecureAccessClusterEndpoint types.String `tfsdk:"secure_access_cluster_endpoint"`
 	SecureAccessDelay types.Int64 `tfsdk:"secure_access_delay"`
 	SkipDryRun types.String `tfsdk:"skip_dry_run"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	UserTtl types.String `tfsdk:"user_ttl"`
@@ -157,11 +156,6 @@ Hidden from help; use secure-access-allow-port-forwarding instead.",
 			},
 			"skip_dry_run": schema.StringAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
-				Optional: true,
-			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
-				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{

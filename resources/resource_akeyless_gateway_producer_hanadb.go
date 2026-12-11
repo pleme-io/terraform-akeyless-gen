@@ -52,7 +52,6 @@ type GatewayProducerHanadbModel struct {
 	PasswordLength types.String `tfsdk:"password_length"`
 	ProducerEncryptionKeyName types.String `tfsdk:"producer_encryption_key_name"`
 	SkipDryRun types.String `tfsdk:"skip_dry_run"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	UseCapitalLetters types.String `tfsdk:"use_capital_letters"`
@@ -149,11 +148,6 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			},
 			"skip_dry_run": schema.StringAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
-				Optional: true,
-			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
-				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{

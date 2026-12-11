@@ -63,7 +63,6 @@ type RotatedSecretWindowsModel struct {
 	RotatorType types.String `tfsdk:"rotator_type"`
 	SamePassword types.String `tfsdk:"same_password"`
 	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	Target types.Set `tfsdk:"target"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -202,11 +201,6 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			},
 			"skip_dry_run": schema.BoolAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
-				Optional: true,
-			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
-				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{

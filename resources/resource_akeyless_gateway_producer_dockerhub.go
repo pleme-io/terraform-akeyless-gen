@@ -46,7 +46,6 @@ type GatewayProducerDockerhubModel struct {
 	OutputRule types.Set `tfsdk:"output_rule"`
 	ProducerEncryptionKeyName types.String `tfsdk:"producer_encryption_key_name"`
 	SkipDryRun types.String `tfsdk:"skip_dry_run"`
-	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	UserTtl types.String `tfsdk:"user_ttl"`
@@ -116,11 +115,6 @@ valid options are in \"repo:admin\", \"repo:write\", \"repo:read\", \"repo:publi
 			},
 			"skip_dry_run": schema.StringAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
-				Optional: true,
-			},
-			"skip_dry_run": schema.StringAttribute{
-				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
-				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
