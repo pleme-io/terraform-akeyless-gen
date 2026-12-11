@@ -35,6 +35,7 @@ func NewTargetAwsResource() resource.Resource {
 type TargetAwsModel struct {
 	AccessKey types.String `tfsdk:"access_key"`
 	AccessKeyId types.String `tfsdk:"access_key_id"`
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.String `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	GenerateExternalId types.Bool `tfsdk:"generate_external_id"`
@@ -66,6 +67,11 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "AWS access key ID",
 				Required: true,
 				Sensitive: true,
+			},
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
 			},
 			"delete_protection": schema.StringAttribute{
 				Description: "Protection from accidental deletion of this object [true/false]",
@@ -164,6 +170,11 @@ func (r *TargetAwsResource) Create(ctx context.Context, req resource.CreateReque
 	if !plan.AccessKeyId.IsNull() && !plan.AccessKeyId.IsUnknown() {
 		v := plan.AccessKeyId.ValueString()
 		body.SetAccessKeyId(&v)
+	}
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 
 	// Set delete_protection
@@ -321,6 +332,9 @@ func (r *TargetAwsResource) Update(ctx context.Context, req resource.UpdateReque
 	if !plan.AccessKeyId.IsNull() && !plan.AccessKeyId.IsUnknown() {
 		v := plan.AccessKeyId.ValueString()
 		body.SetAccessKeyId(&v)
+	}
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueString()

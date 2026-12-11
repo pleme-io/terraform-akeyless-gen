@@ -54,6 +54,7 @@ type RotatedSecretDockerhubModel struct {
 	RotationHour types.Int64 `tfsdk:"rotation_hour"`
 	RotationInterval types.String `tfsdk:"rotation_interval"`
 	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
+	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
 	UseCapitalLetters types.String `tfsdk:"use_capital_letters"`
@@ -70,13 +71,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"ara_enabled": schema.BoolAttribute{
-				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
-When false, user-defined input/output rules are stored but not enforced;
-the base security validation still runs.
-
-AraEnabled is tri-state (nil/true/false), not a plain bool: it self-encodes
-its wire value (see akl.OptionalBool) so an explicit false survives the
-curl-proxy relay instead of being dropped like a default-false bool flag.",
+				Description: "Deprecated, use update-item. Enable or disable Agentic Runtime Authority rule enforcement for this item.",
 				Optional: true,
 			},
 			"authentication_credentials": schema.StringAttribute{
@@ -96,17 +91,15 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Optional: true,
 			},
 			"enable_agentic_runtime_authority": schema.BoolAttribute{
-				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
-field; --ara-enabled shipped first and stays as an undocumented alias
-so existing scripts and the Terraform provider keep working.",
+				Description: "Deprecated, use update-item. Turns Agentic Runtime Authority on or off for this item.",
 				Optional: true,
 			},
 			"enable_ai_quorum": schema.BoolAttribute{
-				Description: "Turns on AI Quorum checks for this item.",
+				Description: "Deprecated, use update-item. Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
-				Description: "Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
+				Description: "Deprecated, use update-item. Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -134,7 +127,7 @@ so existing scripts and the Terraform provider keep working.",
 				},
 			},
 			"output_rule": schema.SetAttribute{
-				Description: "Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
+				Description: "Deprecated, use update-item. Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -161,6 +154,11 @@ so existing scripts and the Terraform provider keep working.",
 			},
 			"skip_dry_run": schema.BoolAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
+				Optional: true,
+			},
+			"skip_dry_run": schema.StringAttribute{
+				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
+				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{

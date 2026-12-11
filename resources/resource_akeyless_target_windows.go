@@ -35,6 +35,7 @@ func NewTargetWindowsResource() resource.Resource {
 type TargetWindowsModel struct {
 	Certificate types.String `tfsdk:"certificate"`
 	ConnectionType types.String `tfsdk:"connection_type"`
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Domain types.String `tfsdk:"domain"`
@@ -65,6 +66,11 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			"connection_type": schema.StringAttribute{
 				Description: "Type of connection to Windows Server [credentials/parent-target]",
 				Optional: true,
+			},
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
 			},
 			"delete_protection": schema.BoolAttribute{
 				Description: "Enable delete protection",
@@ -162,6 +168,11 @@ func (r *TargetWindowsResource) Create(ctx context.Context, req resource.CreateR
 	if !plan.ConnectionType.IsNull() && !plan.ConnectionType.IsUnknown() {
 		v := plan.ConnectionType.ValueString()
 		body.SetConnectionType(&v)
+	}
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 
 	// Set delete_protection
@@ -319,6 +330,9 @@ func (r *TargetWindowsResource) Update(ctx context.Context, req resource.UpdateR
 	if !plan.ConnectionType.IsNull() && !plan.ConnectionType.IsUnknown() {
 		v := plan.ConnectionType.ValueString()
 		body.SetConnectionType(&v)
+	}
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueBool()

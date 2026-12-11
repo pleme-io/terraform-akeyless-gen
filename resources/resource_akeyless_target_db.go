@@ -5,6 +5,7 @@ package resources
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -62,7 +63,12 @@ type TargetDbModel struct {
 	MongodbDefaultAuthDb types.String `tfsdk:"mongodb_default_auth_db"`
 	MongodbUriOptions types.String `tfsdk:"mongodb_uri_options"`
 	Name types.String `tfsdk:"name"`
+	OracleFailoverTimeout types.Int64 `tfsdk:"oracle_failover_timeout"`
 	OracleServiceName types.String `tfsdk:"oracle_service_name"`
+	OracleStandbyHost types.String `tfsdk:"oracle_standby_host"`
+	OracleStandbyPort types.String `tfsdk:"oracle_standby_port"`
+	OracleStandbyRemove types.Bool `tfsdk:"oracle_standby_remove"`
+	OracleStandbyService types.String `tfsdk:"oracle_standby_service"`
 	OracleWalletLoginType types.String `tfsdk:"oracle_wallet_login_type"`
 	OracleWalletP12FileData types.String `tfsdk:"oracle_wallet_p12_file_data"`
 	OracleWalletSsoFileData types.String `tfsdk:"oracle_wallet_sso_file_data"`
@@ -207,8 +213,28 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
+			"oracle_failover_timeout": schema.Int64Attribute{
+				Description: "Connection timeout per host in seconds, 1-60 (default 3). Requires --oracle-standby-host.",
+				Optional: true,
+			},
 			"oracle_service_name": schema.StringAttribute{
 				Description: "Oracle service name",
+				Optional: true,
+			},
+			"oracle_standby_host": schema.StringAttribute{
+				Description: "Standby DB host. Setting it turns on Primary + Standby mode. On update, the standby flags replace the stored standby.",
+				Optional: true,
+			},
+			"oracle_standby_port": schema.StringAttribute{
+				Description: "",
+				Optional: true,
+			},
+			"oracle_standby_remove": schema.BoolAttribute{
+				Description: "Remove the standby and return the target to Single Host mode (update only).",
+				Optional: true,
+			},
+			"oracle_standby_service": schema.StringAttribute{
+				Description: "",
 				Optional: true,
 			},
 			"oracle_wallet_login_type": schema.StringAttribute{
@@ -474,10 +500,40 @@ func (r *TargetDbResource) Create(ctx context.Context, req resource.CreateReques
 		body.SetName(&v)
 	}
 
+	// Set oracle_failover_timeout
+	if !plan.OracleFailoverTimeout.IsNull() && !plan.OracleFailoverTimeout.IsUnknown() {
+		v := plan.OracleFailoverTimeout.ValueInt64()
+		body.SetOracleFailoverTimeout(&v)
+	}
+
 	// Set oracle_service_name
 	if !plan.OracleServiceName.IsNull() && !plan.OracleServiceName.IsUnknown() {
 		v := plan.OracleServiceName.ValueString()
 		body.SetOracleServiceName(&v)
+	}
+
+	// Set oracle_standby_host
+	if !plan.OracleStandbyHost.IsNull() && !plan.OracleStandbyHost.IsUnknown() {
+		v := plan.OracleStandbyHost.ValueString()
+		body.SetOracleStandbyHost(&v)
+	}
+
+	// Set oracle_standby_port
+	if !plan.OracleStandbyPort.IsNull() && !plan.OracleStandbyPort.IsUnknown() {
+		v := plan.OracleStandbyPort.ValueString()
+		body.SetOracleStandbyPort(&v)
+	}
+
+	// Set oracle_standby_remove
+	if !plan.OracleStandbyRemove.IsNull() && !plan.OracleStandbyRemove.IsUnknown() {
+		v := plan.OracleStandbyRemove.ValueBool()
+		body.SetOracleStandbyRemove(&v)
+	}
+
+	// Set oracle_standby_service
+	if !plan.OracleStandbyService.IsNull() && !plan.OracleStandbyService.IsUnknown() {
+		v := plan.OracleStandbyService.ValueString()
+		body.SetOracleStandbyService(&v)
 	}
 
 	// Set oracle_wallet_login_type
@@ -750,9 +806,29 @@ func (r *TargetDbResource) Update(ctx context.Context, req resource.UpdateReques
 		v := plan.Name.ValueString()
 		body.SetName(&v)
 	}
+	if !plan.OracleFailoverTimeout.IsNull() && !plan.OracleFailoverTimeout.IsUnknown() {
+		v := plan.OracleFailoverTimeout.ValueInt64()
+		body.SetOracleFailoverTimeout(&v)
+	}
 	if !plan.OracleServiceName.IsNull() && !plan.OracleServiceName.IsUnknown() {
 		v := plan.OracleServiceName.ValueString()
 		body.SetOracleServiceName(&v)
+	}
+	if !plan.OracleStandbyHost.IsNull() && !plan.OracleStandbyHost.IsUnknown() {
+		v := plan.OracleStandbyHost.ValueString()
+		body.SetOracleStandbyHost(&v)
+	}
+	if !plan.OracleStandbyPort.IsNull() && !plan.OracleStandbyPort.IsUnknown() {
+		v := plan.OracleStandbyPort.ValueString()
+		body.SetOracleStandbyPort(&v)
+	}
+	if !plan.OracleStandbyRemove.IsNull() && !plan.OracleStandbyRemove.IsUnknown() {
+		v := plan.OracleStandbyRemove.ValueBool()
+		body.SetOracleStandbyRemove(&v)
+	}
+	if !plan.OracleStandbyService.IsNull() && !plan.OracleStandbyService.IsUnknown() {
+		v := plan.OracleStandbyService.ValueString()
+		body.SetOracleStandbyService(&v)
 	}
 	if !plan.OracleWalletLoginType.IsNull() && !plan.OracleWalletLoginType.IsUnknown() {
 		v := plan.OracleWalletLoginType.ValueString()

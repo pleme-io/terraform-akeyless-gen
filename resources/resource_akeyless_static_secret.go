@@ -72,13 +72,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Optional: true,
 			},
 			"ara_enabled": schema.StringAttribute{
-				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
-When false, user-defined input/output rules are stored but not enforced;
-the base security validation still runs.
-
-AraEnabled is tri-state (nil/true/false), not a plain bool: it self-encodes
-its wire value (see akl.OptionalBool) so an explicit false survives the
-curl-proxy relay instead of being dropped like a default-false bool flag.",
+				Description: "Deprecated, use update-item. Enable or disable Agentic Runtime Authority rule enforcement for this item.",
 				Optional: true,
 			},
 			"delete_protection": schema.BoolAttribute{
@@ -90,13 +84,11 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Optional: true,
 			},
 			"enable_agentic_runtime_authority": schema.StringAttribute{
-				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
-field; --ara-enabled shipped first and stays as an undocumented alias
-so existing scripts and the Terraform provider keep working.",
+				Description: "Deprecated, use update-item. Turns Agentic Runtime Authority on or off for this item.",
 				Optional: true,
 			},
 			"enable_ai_quorum": schema.StringAttribute{
-				Description: "Turns on AI Quorum checks for this item.",
+				Description: "Deprecated, use update-item. Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"format": schema.StringAttribute{
@@ -108,7 +100,7 @@ so existing scripts and the Terraform provider keep working.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
-				Description: "Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
+				Description: "Deprecated, use update-item. Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -136,7 +128,7 @@ so existing scripts and the Terraform provider keep working.",
 				},
 			},
 			"output_rule": schema.SetAttribute{
-				Description: "Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
+				Description: "Deprecated, use update-item. Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},

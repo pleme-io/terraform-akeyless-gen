@@ -35,6 +35,7 @@ func NewGatewayProducerAwsResource() resource.Resource {
 
 type GatewayProducerAwsModel struct {
 	AccessMode types.String `tfsdk:"access_mode"`
+	AdminRotationIntervalDays types.Int64 `tfsdk:"admin_rotation_interval_days"`
 	AraEnabled types.String `tfsdk:"ara_enabled"`
 	AwsAccessKeyId types.String `tfsdk:"aws_access_key_id"`
 	AwsAccessSecretKey types.String `tfsdk:"aws_access_secret_key"`
@@ -46,6 +47,7 @@ type GatewayProducerAwsModel struct {
 	AwsUserProgrammaticAccess types.Bool `tfsdk:"aws_user_programmatic_access"`
 	CustomUsernameTemplate types.String `tfsdk:"custom_username_template"`
 	DeleteProtection types.String `tfsdk:"delete_protection"`
+	EnableAdminRotation types.Bool `tfsdk:"enable_admin_rotation"`
 	EnableAgenticRuntimeAuthority types.String `tfsdk:"enable_agentic_runtime_authority"`
 	EnableAiQuorum types.String `tfsdk:"enable_ai_quorum"`
 	InputRule types.Set `tfsdk:"input_rule"`
@@ -57,6 +59,7 @@ type GatewayProducerAwsModel struct {
 	Region types.String `tfsdk:"region"`
 	SecureAccessDelay types.Int64 `tfsdk:"secure_access_delay"`
 	SessionTags types.String `tfsdk:"session_tags"`
+	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -79,9 +82,13 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "",
 				Optional: true,
 			},
+			"admin_rotation_interval_days": schema.Int64Attribute{
+				Description: "Admin credentials rotation interval (days) (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
+				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
+				Optional: true,
+			},
 			"ara_enabled": schema.StringAttribute{
-				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
-Mirrors commands.AgenticRulesParams.AraEnabled.",
+				Description: "Deprecated, use update-item. Enable or disable Agentic Runtime Authority rule enforcement for this item.",
 				Optional: true,
 			},
 			"aws_access_key_id": schema.StringAttribute{
@@ -124,19 +131,21 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Description: "Protection from accidental deletion of this object [true/false]",
 				Optional: true,
 			},
+			"enable_admin_rotation": schema.BoolAttribute{
+				Description: "Automatic admin credentials rotation (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
+				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
+				Optional: true,
+			},
 			"enable_agentic_runtime_authority": schema.StringAttribute{
-				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
-shipped first and stays as an undocumented alias.",
+				Description: "Deprecated, use update-item. Turns Agentic Runtime Authority on or off for this item.",
 				Optional: true,
 			},
 			"enable_ai_quorum": schema.StringAttribute{
-				Description: "Turns on AI Quorum checks for this item.",
+				Description: "Deprecated, use update-item. Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
-				Description: "Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)
-Mirrors commands.AgenticRulesParams — kept separate because ResourceDS
-cannot embed it (different package, different struct layout).",
+				Description: "Deprecated, use update-item. Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -153,7 +162,7 @@ cannot embed it (different package, different struct layout).",
 				},
 			},
 			"output_rule": schema.SetAttribute{
-				Description: "Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
+				Description: "Deprecated, use update-item. Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -179,6 +188,11 @@ cannot embed it (different package, different struct layout).",
 			},
 			"skip_dry_run": schema.StringAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
+				Optional: true,
+			},
+			"skip_dry_run": schema.StringAttribute{
+				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
+				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{

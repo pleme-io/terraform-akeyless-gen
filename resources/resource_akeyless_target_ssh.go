@@ -33,6 +33,7 @@ func NewTargetSshResource() resource.Resource {
 }
 
 type TargetSshModel struct {
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Host types.String `tfsdk:"host"`
@@ -56,6 +57,11 @@ func (r *TargetSshResource) Metadata(ctx context.Context, req resource.MetadataR
 func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
+			},
 			"delete_protection": schema.BoolAttribute{
 				Description: "Enable delete protection",
 				Optional: true,
@@ -148,6 +154,11 @@ func (r *TargetSshResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	body := akeyless_api.NewCreateBody("/target-create-ssh")
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
+	}
 
 	// Set delete_protection
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
@@ -303,6 +314,9 @@ func (r *TargetSshResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	body := akeyless_api.NewUpdateBody("/target-update-ssh")
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
+	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueBool()
 		body.SetDeleteProtection(&v)

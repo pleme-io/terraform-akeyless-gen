@@ -38,6 +38,7 @@ type RotatedSecretLdapModel struct {
 	AraEnabled types.Bool `tfsdk:"ara_enabled"`
 	AuthenticationCredentials types.String `tfsdk:"authentication_credentials"`
 	AutoRotate types.String `tfsdk:"auto_rotate"`
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	EnableAgenticRuntimeAuthority types.Bool `tfsdk:"enable_agentic_runtime_authority"`
@@ -61,6 +62,7 @@ type RotatedSecretLdapModel struct {
 	RotationInterval types.String `tfsdk:"rotation_interval"`
 	RotatorType types.String `tfsdk:"rotator_type"`
 	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
+	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Tags types.Set `tfsdk:"tags"`
 	Target types.Set `tfsdk:"target"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -84,13 +86,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Optional: true,
 			},
 			"ara_enabled": schema.BoolAttribute{
-				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
-When false, user-defined input/output rules are stored but not enforced;
-the base security validation still runs.
-
-AraEnabled is tri-state (nil/true/false), not a plain bool: it self-encodes
-its wire value (see akl.OptionalBool) so an explicit false survives the
-curl-proxy relay instead of being dropped like a default-false bool flag.",
+				Description: "Deprecated, use update-item. Enable or disable Agentic Runtime Authority rule enforcement for this item.",
 				Optional: true,
 			},
 			"authentication_credentials": schema.StringAttribute{
@@ -101,6 +97,11 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Description: "Whether to automatically rotate every rotation-interval days [true/false]",
 				Optional: true,
 			},
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
+			},
 			"delete_protection": schema.BoolAttribute{
 				Description: "Enable delete protection",
 				Optional: true,
@@ -110,13 +111,11 @@ curl-proxy relay instead of being dropped like a default-false bool flag.",
 				Optional: true,
 			},
 			"enable_agentic_runtime_authority": schema.BoolAttribute{
-				Description: "EnableAra is the documented spelling of AraEnabled. Both set the same
-field; --ara-enabled shipped first and stays as an undocumented alias
-so existing scripts and the Terraform provider keep working.",
+				Description: "Deprecated, use update-item. Turns Agentic Runtime Authority on or off for this item.",
 				Optional: true,
 			},
 			"enable_ai_quorum": schema.BoolAttribute{
-				Description: "Turns on AI Quorum checks for this item.",
+				Description: "Deprecated, use update-item. Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"host_provider": schema.StringAttribute{
@@ -124,7 +123,7 @@ so existing scripts and the Terraform provider keep working.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
-				Description: "Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
+				Description: "Deprecated, use update-item. Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -156,7 +155,7 @@ so existing scripts and the Terraform provider keep working.",
 				},
 			},
 			"output_rule": schema.SetAttribute{
-				Description: "Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
+				Description: "Deprecated, use update-item. Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -200,6 +199,11 @@ so existing scripts and the Terraform provider keep working.",
 			},
 			"skip_dry_run": schema.BoolAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
+				Optional: true,
+			},
+			"skip_dry_run": schema.StringAttribute{
+				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
+				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"tags": schema.SetAttribute{
@@ -293,6 +297,11 @@ func (r *RotatedSecretLdapResource) Create(ctx context.Context, req resource.Cre
 	if !plan.AutoRotate.IsNull() && !plan.AutoRotate.IsUnknown() {
 		v := plan.AutoRotate.ValueString()
 		body.SetAutoRotate(&v)
+	}
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 
 	// Set delete_protection
@@ -578,6 +587,9 @@ func (r *RotatedSecretLdapResource) Update(ctx context.Context, req resource.Upd
 	if !plan.AutoRotate.IsNull() && !plan.AutoRotate.IsUnknown() {
 		v := plan.AutoRotate.ValueString()
 		body.SetAutoRotate(&v)
+	}
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueBool()

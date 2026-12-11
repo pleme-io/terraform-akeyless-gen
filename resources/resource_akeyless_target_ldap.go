@@ -35,6 +35,7 @@ func NewTargetLdapResource() resource.Resource {
 type TargetLdapModel struct {
 	BindDn types.String `tfsdk:"bind_dn"`
 	BindDnPassword types.String `tfsdk:"bind_dn_password"`
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Key types.String `tfsdk:"key"`
@@ -64,6 +65,11 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "LDAP bind DN password",
 				Required: true,
 				Sensitive: true,
+			},
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
 			},
 			"delete_protection": schema.BoolAttribute{
 				Description: "Enable delete protection",
@@ -157,6 +163,11 @@ func (r *TargetLdapResource) Create(ctx context.Context, req resource.CreateRequ
 	if !plan.BindDnPassword.IsNull() && !plan.BindDnPassword.IsUnknown() {
 		v := plan.BindDnPassword.ValueString()
 		body.SetBindDnPassword(&v)
+	}
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 
 	// Set delete_protection
@@ -308,6 +319,9 @@ func (r *TargetLdapResource) Update(ctx context.Context, req resource.UpdateRequ
 	if !plan.BindDnPassword.IsNull() && !plan.BindDnPassword.IsUnknown() {
 		v := plan.BindDnPassword.ValueString()
 		body.SetBindDnPassword(&v)
+	}
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueBool()

@@ -33,6 +33,7 @@ func NewTargetDockerhubResource() resource.Resource {
 }
 
 type TargetDockerhubModel struct {
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	DockerhubPassword types.String `tfsdk:"dockerhub_password"`
@@ -52,6 +53,11 @@ func (r *TargetDockerhubResource) Metadata(ctx context.Context, req resource.Met
 func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
+			},
 			"delete_protection": schema.BoolAttribute{
 				Description: "Enable delete protection",
 				Optional: true,
@@ -126,6 +132,11 @@ func (r *TargetDockerhubResource) Create(ctx context.Context, req resource.Creat
 	}
 
 	body := akeyless_api.NewCreateBody("/target-create-dockerhub")
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
+	}
 
 	// Set delete_protection
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
@@ -257,6 +268,9 @@ func (r *TargetDockerhubResource) Update(ctx context.Context, req resource.Updat
 	}
 
 	body := akeyless_api.NewUpdateBody("/target-update-dockerhub")
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
+	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueBool()
 		body.SetDeleteProtection(&v)

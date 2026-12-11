@@ -52,6 +52,7 @@ type DynamicSecretRedshiftModel struct {
 	RedshiftPort types.String `tfsdk:"redshift_port"`
 	RedshiftUsername types.String `tfsdk:"redshift_username"`
 	SkipDryRun types.Bool `tfsdk:"skip_dry_run"`
+	SkipDryRun types.String `tfsdk:"skip_dry_run"`
 	Ssl types.Bool `tfsdk:"ssl"`
 	Tags types.Set `tfsdk:"tags"`
 	TargetName types.String `tfsdk:"target_name"`
@@ -70,8 +71,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"ara_enabled": schema.BoolAttribute{
-				Description: "Enable or disable Agentic Runtime Authority rule enforcement for this item.
-Mirrors commands.AgenticRulesParams.AraEnabled.",
+				Description: "Deprecated, use update-item. Enable or disable Agentic Runtime Authority rule enforcement for this item.",
 				Optional: true,
 			},
 			"creation_statements": schema.StringAttribute{
@@ -91,18 +91,15 @@ Mirrors commands.AgenticRulesParams.AraEnabled.",
 				Optional: true,
 			},
 			"enable_agentic_runtime_authority": schema.BoolAttribute{
-				Description: "EnableAra is the documented spelling of AraEnabled; --ara-enabled
-shipped first and stays as an undocumented alias.",
+				Description: "Deprecated, use update-item. Turns Agentic Runtime Authority on or off for this item.",
 				Optional: true,
 			},
 			"enable_ai_quorum": schema.BoolAttribute{
-				Description: "Turns on AI Quorum checks for this item.",
+				Description: "Deprecated, use update-item. Turns on AI Quorum checks for this item.",
 				Optional: true,
 			},
 			"input_rule": schema.SetAttribute{
-				Description: "Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)
-Mirrors commands.AgenticRulesParams — kept separate because ResourceDS
-cannot embed it (different package, different struct layout).",
+				Description: "Deprecated, use update-item. Agentic input rule in name=...,rule=... format (e.g. name=rule1,rule=Sanitize input)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -119,7 +116,7 @@ cannot embed it (different package, different struct layout).",
 				},
 			},
 			"output_rule": schema.SetAttribute{
-				Description: "Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
+				Description: "Deprecated, use update-item. Agentic output rule in name=...,rule=... format (e.g. name=rule1,rule=Mask secrets)",
 				Optional: true,
 				ElementType: types.StringType{},
 			},
@@ -154,6 +151,11 @@ cannot embed it (different package, different struct layout).",
 			},
 			"skip_dry_run": schema.BoolAttribute{
 				Description: "If set, dry-run will be skipped [true/false]",
+				Optional: true,
+			},
+			"skip_dry_run": schema.StringAttribute{
+				Description: "If set, dry-run will be skipped (deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10))",
+				DeprecationMessage: "deprecated, has no effect: removed from the API in v5.0.42; deprecated, has no effect (removed in v5.0.42, since 2026-12-10)",
 				Optional: true,
 			},
 			"ssl": schema.BoolAttribute{

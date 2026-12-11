@@ -57,7 +57,7 @@ type PkiCertIssuerModel struct {
 	DestinationPath types.String `tfsdk:"destination_path"`
 	DisableWildcards types.Bool `tfsdk:"disable_wildcards"`
 	EnableAcme types.Bool `tfsdk:"enable_acme"`
-	EnableScep types.Bool `tfsdk:"enable_scep"`
+	EnableScep types.String `tfsdk:"enable_scep"`
 	ExpirationEventIn types.Set `tfsdk:"expiration_event_in"`
 	GwClusterUrl types.String `tfsdk:"gw_cluster_url"`
 	IsCa types.Bool `tfsdk:"is_ca"`
@@ -73,8 +73,10 @@ type PkiCertIssuerModel struct {
 	PostalCode types.String `tfsdk:"postal_code"`
 	ProtectCertificates types.Bool `tfsdk:"protect_certificates"`
 	Province types.String `tfsdk:"province"`
+	ScepAzureTarget types.String `tfsdk:"scep_azure_target"`
 	ScepChallengeType types.String `tfsdk:"scep_challenge_type"`
 	ScepPassword types.String `tfsdk:"scep_password"`
+	ScepRaKeyName types.String `tfsdk:"scep_ra_key_name"`
 	ScheduledRenew types.Int64 `tfsdk:"scheduled_renew"`
 	ServerFlag types.Bool `tfsdk:"server_flag"`
 	SignerKeyName types.String `tfsdk:"signer_key_name"`
@@ -183,7 +185,7 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Enable ACME protocol",
 				Optional: true,
 			},
-			"enable_scep": schema.BoolAttribute{
+			"enable_scep": schema.StringAttribute{
 				Description: "If set, the cert issuer will support the scep protocol",
 				Optional: true,
 			},
@@ -251,12 +253,20 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 				Description: "Province for issued certificate",
 				Optional: true,
 			},
+			"scep_azure_target": schema.StringAttribute{
+				Description: "Existing Azure target to associate in dynamic mode",
+				Optional: true,
+			},
 			"scep_challenge_type": schema.StringAttribute{
-				Description: "SCEP challenge type. Only static is supported in this stage",
+				Description: "SCEP challenge type. Supported values: static and dynamic",
 				Optional: true,
 			},
 			"scep_password": schema.StringAttribute{
 				Description: "SCEP static challenge password. Request-only; never returned by Describe",
+				Optional: true,
+			},
+			"scep_ra_key_name": schema.StringAttribute{
+				Description: "SCEP RA key name (intune mode only)",
 				Optional: true,
 			},
 			"scheduled_renew": schema.Int64Attribute{
@@ -462,7 +472,7 @@ func (r *PkiCertIssuerResource) Create(ctx context.Context, req resource.CreateR
 
 	// Set enable_scep
 	if !plan.EnableScep.IsNull() && !plan.EnableScep.IsUnknown() {
-		v := plan.EnableScep.ValueBool()
+		v := plan.EnableScep.ValueString()
 		body.SetEnableScep(&v)
 	}
 
@@ -555,6 +565,12 @@ func (r *PkiCertIssuerResource) Create(ctx context.Context, req resource.CreateR
 		body.SetProvince(&v)
 	}
 
+	// Set scep_azure_target
+	if !plan.ScepAzureTarget.IsNull() && !plan.ScepAzureTarget.IsUnknown() {
+		v := plan.ScepAzureTarget.ValueString()
+		body.SetScepAzureTarget(&v)
+	}
+
 	// Set scep_challenge_type
 	if !plan.ScepChallengeType.IsNull() && !plan.ScepChallengeType.IsUnknown() {
 		v := plan.ScepChallengeType.ValueString()
@@ -565,6 +581,12 @@ func (r *PkiCertIssuerResource) Create(ctx context.Context, req resource.CreateR
 	if !plan.ScepPassword.IsNull() && !plan.ScepPassword.IsUnknown() {
 		v := plan.ScepPassword.ValueString()
 		body.SetScepPassword(&v)
+	}
+
+	// Set scep_ra_key_name
+	if !plan.ScepRaKeyName.IsNull() && !plan.ScepRaKeyName.IsUnknown() {
+		v := plan.ScepRaKeyName.ValueString()
+		body.SetScepRaKeyName(&v)
 	}
 
 	// Set scheduled_renew
@@ -774,7 +796,7 @@ func (r *PkiCertIssuerResource) Update(ctx context.Context, req resource.UpdateR
 		body.SetEnableAcme(&v)
 	}
 	if !plan.EnableScep.IsNull() && !plan.EnableScep.IsUnknown() {
-		v := plan.EnableScep.ValueBool()
+		v := plan.EnableScep.ValueString()
 		body.SetEnableScep(&v)
 	}
 	if !plan.ExpirationEventIn.IsNull() && !plan.ExpirationEventIn.IsUnknown() {
@@ -836,6 +858,10 @@ func (r *PkiCertIssuerResource) Update(ctx context.Context, req resource.UpdateR
 		v := plan.Province.ValueString()
 		body.SetProvince(&v)
 	}
+	if !plan.ScepAzureTarget.IsNull() && !plan.ScepAzureTarget.IsUnknown() {
+		v := plan.ScepAzureTarget.ValueString()
+		body.SetScepAzureTarget(&v)
+	}
 	if !plan.ScepChallengeType.IsNull() && !plan.ScepChallengeType.IsUnknown() {
 		v := plan.ScepChallengeType.ValueString()
 		body.SetScepChallengeType(&v)
@@ -843,6 +869,10 @@ func (r *PkiCertIssuerResource) Update(ctx context.Context, req resource.UpdateR
 	if !plan.ScepPassword.IsNull() && !plan.ScepPassword.IsUnknown() {
 		v := plan.ScepPassword.ValueString()
 		body.SetScepPassword(&v)
+	}
+	if !plan.ScepRaKeyName.IsNull() && !plan.ScepRaKeyName.IsUnknown() {
+		v := plan.ScepRaKeyName.ValueString()
+		body.SetScepRaKeyName(&v)
 	}
 	if !plan.ScheduledRenew.IsNull() && !plan.ScheduledRenew.IsUnknown() {
 		v := plan.ScheduledRenew.ValueInt64()

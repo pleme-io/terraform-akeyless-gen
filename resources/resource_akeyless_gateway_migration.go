@@ -435,7 +435,7 @@ Examples: \"80,443\" or \"80,443,8080-8090\" or \"443\"",
 				Required: true,
 			},
 			"target_name": schema.StringAttribute{
-				Description: "Name of existing target to use to create the migration",
+				Description: "Name of an existing target whose credentials the migration uses instead of typed-in credentials (relevant only for AWS, Azure Key Vault, GCP, HashiCorp Vault and K8s migrations)",
 				Optional: true,
 			},
 			"type": schema.StringAttribute{

@@ -37,6 +37,7 @@ type TargetAzureModel struct {
 	ClientId types.String `tfsdk:"client_id"`
 	ClientSecret types.String `tfsdk:"client_secret"`
 	ConnectionType types.String `tfsdk:"connection_type"`
+	CustomField types.Map `tfsdk:"custom_field"`
 	DeleteProtection types.Bool `tfsdk:"delete_protection"`
 	Description types.String `tfsdk:"description"`
 	Key types.String `tfsdk:"key"`
@@ -75,6 +76,11 @@ func (r *Resource) Schema(ctx context.Context, req resource.SchemaRequest, resp 
 			"connection_type": schema.StringAttribute{
 				Description: "Type of connection [credentials/cloud-identity]",
 				Optional: true,
+			},
+			"custom_field": schema.MapAttribute{
+				Description: "Additional custom fields to associate with the item, to specify multiple fields repeat the argument: --custom-field fieldName1=value1 -c fieldName2=value2",
+				Optional: true,
+				ElementType: types.StringType{},
 			},
 			"delete_protection": schema.BoolAttribute{
 				Description: "Enable delete protection",
@@ -184,6 +190,11 @@ func (r *TargetAzureResource) Create(ctx context.Context, req resource.CreateReq
 	if !plan.ConnectionType.IsNull() && !plan.ConnectionType.IsUnknown() {
 		v := plan.ConnectionType.ValueString()
 		body.SetConnectionType(&v)
+	}
+
+	// Set custom_field
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 
 	// Set delete_protection
@@ -349,6 +360,9 @@ func (r *TargetAzureResource) Update(ctx context.Context, req resource.UpdateReq
 	if !plan.ConnectionType.IsNull() && !plan.ConnectionType.IsUnknown() {
 		v := plan.ConnectionType.ValueString()
 		body.SetConnectionType(&v)
+	}
+	if !plan.CustomField.IsNull() && !plan.CustomField.IsUnknown() {
+		// TODO: handle CustomField (types.Map)
 	}
 	if !plan.DeleteProtection.IsNull() && !plan.DeleteProtection.IsUnknown() {
 		v := plan.DeleteProtection.ValueBool()
